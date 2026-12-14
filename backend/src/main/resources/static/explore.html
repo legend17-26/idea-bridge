@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Explore community-submitted ideas anonymously on IdeaBridge. Search and filter innovative concepts across six categories.">
+  <title>Explore Ideas — IdeaBridge</title>
+  <link rel="icon" type="image/svg+xml" href="css/favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/ideas.js" defer></script>
+  <script src="js/nav-bubble.js" defer></script>
+</head>
+<body data-page="explore">
+  <a class="skip-link" href="#main-content">Skip to ideas list</a>
+
+  <header class="site-header is-scrolled" id="site-header">
+    <div class="container nav-container">
+      <a href="index.html" class="brand" aria-label="IdeaBridge Home">
+        <span class="brand-name">IdeaBridge</span>
+      </a>
+
+      <nav class="primary-nav" aria-label="Primary Navigation">
+        <ul class="nav-links">
+          <li><a href="index.html" class="nav-link">Home</a></li>
+          <li><a href="explore.html" class="nav-link is-active" aria-current="page">Explore Ideas</a></li>
+          <li data-auth-only hidden><a href="dashboard.html" class="nav-link">Dashboard</a></li>
+          <li data-auth-only hidden><a href="submit-idea.html" class="nav-link">Submit Idea</a></li>
+          <li data-auth-only hidden><a href="my-ideas.html" class="nav-link">My Ideas</a></li>
+          <li data-admin-only hidden><a href="admin-dashboard.html" class="nav-link">Admin</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions" id="nav-guest-actions">
+        <a href="login.html" class="btn btn-ghost">Login</a>
+        <a href="register.html" class="btn btn-primary">Sign Up</a>
+      </div>
+
+      <div class="nav-actions nav-user-actions" id="nav-user-actions" hidden>
+        <div class="profile-menu" id="profile-menu">
+          <button
+            type="button"
+            class="profile-icon-btn"
+            id="profile-menu-btn"
+            aria-label="Account menu"
+            aria-haspopup="true"
+            aria-expanded="false"
+            aria-controls="profile-dropdown"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+              <circle cx="12" cy="8.5" r="3.75" stroke="currentColor" stroke-width="1.75"/>
+              <path d="M5 19.25C5.95 15.95 8.65 14 12 14C15.35 14 18.05 15.95 19 19.25" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+            </svg>
+          </button>
+
+          <div class="profile-dropdown" id="profile-dropdown" role="region" aria-label="Account details" hidden>
+            <div class="profile-dropdown-header">
+              <span class="profile-dropdown-name" id="nav-user-name"></span>
+              <p class="profile-dropdown-email" id="nav-user-email"></p>
+              <p class="profile-dropdown-role" id="nav-user-role"></p>
+            </div>
+            <div class="profile-dropdown-links">
+              <a href="dashboard.html" class="profile-dropdown-item">Dashboard</a>
+              <a href="admin-dashboard.html" class="profile-dropdown-item" data-admin-only hidden>Admin Dashboard</a>
+            </div>
+            <div class="profile-dropdown-footer">
+              <button type="button" class="profile-dropdown-item profile-dropdown-logout" id="desktop-logout-btn">Logout</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobile-nav">
+        <span class="menu-toggle-bar" aria-hidden="true"></span>
+        <span class="menu-toggle-bar" aria-hidden="true"></span>
+        <span class="menu-toggle-bar" aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <div class="mobile-nav" id="mobile-nav" hidden>
+      <div class="container mobile-nav-inner">
+        <nav aria-label="Mobile Navigation">
+          <ul class="mobile-nav-links">
+            <li><a href="index.html" class="mobile-nav-link">Home</a></li>
+            <li><a href="explore.html" class="mobile-nav-link">Explore Ideas</a></li>
+            <li data-auth-only hidden><a href="dashboard.html" class="mobile-nav-link">Dashboard</a></li>
+            <li data-auth-only hidden><a href="submit-idea.html" class="mobile-nav-link">Submit Idea</a></li>
+            <li data-auth-only hidden><a href="my-ideas.html" class="mobile-nav-link">My Ideas</a></li>
+            <li data-admin-only hidden><a href="admin-dashboard.html" class="mobile-nav-link">Admin Dashboard</a></li>
+          </ul>
+        </nav>
+        <div class="mobile-nav-actions" id="mobile-guest-actions">
+          <a href="login.html" class="btn btn-outline btn-full">Login</a>
+          <a href="register.html" class="btn btn-primary btn-full">Sign Up</a>
+        </div>
+        <div class="mobile-user-actions" id="mobile-user-actions" hidden>
+          <p class="mobile-user-greeting">Signed in as <strong id="mobile-user-name"></strong></p>
+          <button type="button" class="btn btn-outline btn-full" id="mobile-logout-btn">Logout</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="page-main">
+    <section class="page-banner">
+      <div class="container page-banner-row">
+        <div>
+          <p class="section-kicker">Anonymous Discovery</p>
+          <h1 class="page-title">Explore Community Ideas</h1>
+          <p class="page-subtitle">
+            Discover real ideas submitted by the IdeaBridge community. Author identities remain hidden to encourage fair, merit-based evaluation.
+          </p>
+        </div>
+        <a href="submit-idea.html" class="btn btn-primary btn-lg">Share Your Idea</a>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <form id="explore-search-form" class="search-toolbar" role="search">
+          <label for="explore-search-input" class="sr-only">Search ideas by keyword</label>
+          <input
+            id="explore-search-input"
+            type="search"
+            class="form-input search-input"
+            placeholder="Search by title, problem statement, solution, or impact..."
+            maxlength="120"
+          >
+          <button type="submit" class="btn btn-primary">Search</button>
+          <button type="button" id="explore-clear-btn" class="btn btn-outline" hidden>Clear</button>
+        </form>
+
+        <div class="filter-bar" id="explore-category-bar" role="group" aria-label="Filter ideas by category">
+          <button type="button" class="filter-pill is-active" data-explore-category="all" aria-pressed="true">All Categories</button>
+          <button type="button" class="filter-pill" data-explore-category="Technology" aria-pressed="false">Technology</button>
+          <button type="button" class="filter-pill" data-explore-category="Education" aria-pressed="false">Education</button>
+          <button type="button" class="filter-pill" data-explore-category="Healthcare" aria-pressed="false">Healthcare</button>
+          <button type="button" class="filter-pill" data-explore-category="Environment" aria-pressed="false">Environment</button>
+          <button type="button" class="filter-pill" data-explore-category="Business" aria-pressed="false">Business</button>
+          <button type="button" class="filter-pill" data-explore-category="Social Innovation" aria-pressed="false">Social Innovation</button>
+        </div>
+
+        <p class="filter-status" id="explore-summary" aria-live="polite"></p>
+
+        <div id="explore-loading" class="state-card" role="status" aria-live="polite">
+          <p class="state-title">Loading ideas...</p>
+          <p class="state-text">Fetching community submissions from IdeaBridge.</p>
+        </div>
+
+        <div id="explore-error" class="form-alert form-alert-error" role="alert" hidden></div>
+
+        <div id="explore-empty" class="state-card" hidden>
+          <h2 class="state-title">No Ideas Found</h2>
+          <p class="state-text" id="explore-empty-text">
+            No community ideas have been submitted yet. Be the first to share an innovative concept!
+          </p>
+          <div class="state-actions">
+            <a href="submit-idea.html" class="btn btn-primary">Submit an Idea</a>
+            <button type="button" id="explore-reset-btn" class="btn btn-outline" hidden>Reset Filters</button>
+          </div>
+        </div>
+
+        <div class="ideas-grid" id="explore-ideas-grid" hidden></div>
+
+        <nav class="pagination-bar" id="explore-pagination" aria-label="Ideas pagination" hidden>
+          <button type="button" class="btn btn-outline" id="page-prev-btn">Previous</button>
+          <span class="pagination-info" id="page-info"></span>
+          <button type="button" class="btn btn-outline" id="page-next-btn">Next</button>
+        </nav>
+      </div>
+    </section>
+  </main>
+
+  <!-- Idea Details & Anonymous Evaluation Modal -->
+  <div class="modal-backdrop" id="idea-detail-modal" hidden>
+    <div class="modal-card modal-card-wide" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title">
+      <div class="modal-header">
+        <div class="modal-badges">
+          <span class="badge badge-indigo" id="detail-category"></span>
+          <span class="badge badge-muted">Submitted Anonymously</span>
+        </div>
+        <button type="button" class="modal-close" id="detail-modal-close" aria-label="Close idea details">&times;</button>
+      </div>
+      <h2 id="detail-modal-title" class="modal-title"></h2>
+      <p class="modal-meta" id="detail-date"></p>
+
+      <div class="detail-sections">
+        <div class="detail-block">
+          <h3>01 &middot; Description</h3>
+          <p id="detail-description"></p>
+        </div>
+        <div class="detail-block">
+          <h3>02 &middot; Problem Statement</h3>
+          <p id="detail-problem"></p>
+        </div>
+        <div class="detail-block">
+          <h3>03 &middot; Proposed Solution</h3>
+          <p id="detail-solution"></p>
+        </div>
+        <div class="detail-block">
+          <h3>04 &middot; Expected Impact</h3>
+          <p id="detail-impact"></p>
+        </div>
+      </div>
+
+      <!-- Public Numerical Evaluation Summary (No Written Feedback Exposed Publicly) -->
+      <section class="eval-panel" aria-labelledby="eval-summary-heading">
+        <div class="eval-panel-header">
+          <div>
+            <h3 id="eval-summary-heading" class="eval-panel-title">Community Evaluation Summary</h3>
+            <p class="eval-panel-caption" id="eval-summary-count">Loading evaluation summary...</p>
+          </div>
+          <div class="eval-overall-badge" id="eval-overall-badge">
+            <span class="eval-overall-label">Avg. Weighted Score</span>
+            <strong class="eval-overall-value" id="eval-overall-score">&mdash;</strong>
+          </div>
+        </div>
+
+        <div id="eval-criteria-breakdown" class="criteria-list" hidden>
+          <div class="criteria-row">
+            <div class="criteria-meta">
+              <span>Originality <strong>(30%)</strong></span>
+              <span id="eval-avg-originality">&mdash;</span>
+            </div>
+            <div class="criteria-track" role="presentation">
+              <div class="criteria-fill" id="eval-bar-originality"></div>
+            </div>
+          </div>
+          <div class="criteria-row">
+            <div class="criteria-meta">
+              <span>Feasibility <strong>(25%)</strong></span>
+              <span id="eval-avg-feasibility">&mdash;</span>
+            </div>
+            <div class="criteria-track" role="presentation">
+              <div class="criteria-fill" id="eval-bar-feasibility"></div>
+            </div>
+          </div>
+          <div class="criteria-row">
+            <div class="criteria-meta">
+              <span>Usefulness <strong>(25%)</strong></span>
+              <span id="eval-avg-usefulness">&mdash;</span>
+            </div>
+            <div class="criteria-track" role="presentation">
+              <div class="criteria-fill" id="eval-bar-usefulness"></div>
+            </div>
+          </div>
+          <div class="criteria-row">
+            <div class="criteria-meta">
+              <span>Practical / Social Impact <strong>(20%)</strong></span>
+              <span id="eval-avg-impact">&mdash;</span>
+            </div>
+            <div class="criteria-track" role="presentation">
+              <div class="criteria-fill" id="eval-bar-impact"></div>
+            </div>
+          </div>
+        </div>
+
+        <p class="eval-privacy-note">
+          Written feedback is private and visible only to the idea's owner. Evaluator identities are always kept anonymous.
+        </p>
+      </section>
+
+      <!-- Anonymous Evaluation Submission Section -->
+      <section class="eval-form-section" aria-labelledby="eval-form-heading">
+        <h3 id="eval-form-heading" class="eval-panel-title">Evaluate This Idea</h3>
+
+        <div id="eval-status-notice" class="eval-status-box" role="status" aria-live="polite" hidden></div>
+        <div id="eval-form-alert" class="form-alert" role="alert" aria-live="polite" hidden></div>
+
+        <form id="evaluation-form" class="auth-form" novalidate hidden>
+          <p class="field-hint">
+            Rate each criterion from <strong>1</strong> (lowest) to <strong>10</strong> (highest).
+          </p>
+
+          <div class="eval-scores-grid">
+            <div class="form-field">
+              <label for="eval-originality" class="form-label">Originality (30%)</label>
+              <input id="eval-originality" name="originalityScore" type="number" min="1" max="10" step="1" class="form-input" placeholder="1–10" required>
+              <p class="field-hint">Novelty and creative thinking (1–10).</p>
+              <p class="field-error" data-error-for="originalityScore" aria-live="polite"></p>
+            </div>
+            <div class="form-field">
+              <label for="eval-feasibility" class="form-label">Feasibility (25%)</label>
+              <input id="eval-feasibility" name="feasibilityScore" type="number" min="1" max="10" step="1" class="form-input" placeholder="1–10" required>
+              <p class="field-hint">Practicality and implementation clarity (1–10).</p>
+              <p class="field-error" data-error-for="feasibilityScore" aria-live="polite"></p>
+            </div>
+            <div class="form-field">
+              <label for="eval-usefulness" class="form-label">Usefulness (25%)</label>
+              <input id="eval-usefulness" name="usefulnessScore" type="number" min="1" max="10" step="1" class="form-input" placeholder="1–10" required>
+              <p class="field-hint">Value and relevance to real users (1–10).</p>
+              <p class="field-error" data-error-for="usefulnessScore" aria-live="polite"></p>
+            </div>
+            <div class="form-field">
+              <label for="eval-impact" class="form-label">Practical / Social Impact (20%)</label>
+              <input id="eval-impact" name="impactScore" type="number" min="1" max="10" step="1" class="form-input" placeholder="1–10" required>
+              <p class="field-hint">Measurable community or long-term benefit (1–10).</p>
+              <p class="field-error" data-error-for="impactScore" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <div class="eval-preview-bar" aria-live="polite">
+            <span class="eval-preview-label">Estimated Weighted Score (Preview Only):</span>
+            <strong id="eval-live-preview">&mdash; / 10</strong>
+          </div>
+
+          <div class="form-field">
+            <label for="eval-feedback" class="form-label">Constructive Feedback <span class="optional-tag">(Optional, private to idea owner)</span></label>
+            <textarea
+              id="eval-feedback"
+              name="feedback"
+              class="form-input form-textarea"
+              rows="3"
+              maxlength="1500"
+              placeholder="Share constructive suggestions to help the creator strengthen this concept..."
+            ></textarea>
+            <p class="field-hint"><span id="eval-feedback-count">0</span> / 1500 characters. Your name will never be shown.</p>
+            <p class="field-error" data-error-for="feedback" aria-live="polite"></p>
+          </div>
+
+          <div class="form-actions-row">
+            <button type="submit" id="eval-submit-btn" class="btn btn-primary">Submit Anonymous Evaluation</button>
+          </div>
+        </form>
+      </section>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="detail-modal-done">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer site-footer-compact">
+    <div class="container footer-bottom">
+      <p>&copy; 2026 IdeaBridge &mdash; Connect Ideas. Discover Potential. Build Innovation.</p>
+      <p class="footer-note">Anonymous evaluation &amp; community innovation platform.</p>
+    </div>
+  </footer>
+</body>
+</html>

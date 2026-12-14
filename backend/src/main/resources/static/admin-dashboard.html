@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="IdeaBridge Platform Administration and Moderation Dashboard — manage users, ideas, anonymous evaluations, and audit logs.">
+  <title>Admin Dashboard — IdeaBridge</title>
+  <link rel="icon" type="image/svg+xml" href="css/favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/admin-dashboard.js" defer></script>
+  <script src="js/nav-bubble.js" defer></script>
+</head>
+<body data-page="admin-dashboard">
+  <a class="skip-link" href="#main-content">Skip to admin dashboard</a>
+
+  <header class="site-header is-scrolled" id="site-header">
+    <div class="container nav-container">
+      <a href="index.html" class="brand" aria-label="IdeaBridge Home">
+        <span class="brand-name">IdeaBridge</span>
+      </a>
+
+      <nav class="primary-nav" aria-label="Primary Navigation">
+        <ul class="nav-links">
+          <li><a href="index.html" class="nav-link">Home</a></li>
+          <li><a href="explore.html" class="nav-link">Explore Ideas</a></li>
+          <li><a href="dashboard.html" class="nav-link">Dashboard</a></li>
+          <li><a href="submit-idea.html" class="nav-link">Submit Idea</a></li>
+          <li><a href="my-ideas.html" class="nav-link">My Ideas</a></li>
+          <li><a href="admin-dashboard.html" class="nav-link is-active" aria-current="page">Admin</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions nav-user-actions" id="nav-user-actions">
+        <div class="profile-menu" id="profile-menu">
+          <button
+            type="button"
+            class="profile-icon-btn"
+            id="profile-menu-btn"
+            aria-label="Account menu"
+            aria-haspopup="true"
+            aria-expanded="false"
+            aria-controls="profile-dropdown"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+              <circle cx="12" cy="8.5" r="3.75" stroke="currentColor" stroke-width="1.75"/>
+              <path d="M5 19.25C5.95 15.95 8.65 14 12 14C15.35 14 18.05 15.95 19 19.25" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+            </svg>
+          </button>
+
+          <div class="profile-dropdown" id="profile-dropdown" role="region" aria-label="Account details" hidden>
+            <div class="profile-dropdown-header">
+              <span class="profile-dropdown-name" id="nav-user-name">Administrator</span>
+              <p class="profile-dropdown-email" id="nav-user-email"></p>
+              <p class="profile-dropdown-role" id="nav-user-role">Administrator</p>
+            </div>
+            <div class="profile-dropdown-links">
+              <a href="dashboard.html" class="profile-dropdown-item">Dashboard</a>
+              <a href="admin-dashboard.html" class="profile-dropdown-item">Admin Dashboard</a>
+            </div>
+            <div class="profile-dropdown-footer">
+              <button type="button" class="profile-dropdown-item profile-dropdown-logout" id="desktop-logout-btn">Logout</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobile-nav">
+        <span class="menu-toggle-bar" aria-hidden="true"></span>
+        <span class="menu-toggle-bar" aria-hidden="true"></span>
+        <span class="menu-toggle-bar" aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <div class="mobile-nav" id="mobile-nav" hidden>
+      <div class="container mobile-nav-inner">
+        <nav aria-label="Mobile Navigation">
+          <ul class="mobile-nav-links">
+            <li><a href="index.html" class="mobile-nav-link">Home</a></li>
+            <li><a href="explore.html" class="mobile-nav-link">Explore Ideas</a></li>
+            <li><a href="dashboard.html" class="mobile-nav-link">Dashboard</a></li>
+            <li><a href="submit-idea.html" class="mobile-nav-link">Submit Idea</a></li>
+            <li><a href="my-ideas.html" class="mobile-nav-link">My Ideas</a></li>
+            <li><a href="admin-dashboard.html" class="mobile-nav-link">Admin Dashboard</a></li>
+          </ul>
+        </nav>
+        <div class="mobile-user-actions">
+          <p class="mobile-user-greeting">Signed in as <strong id="mobile-user-name">Administrator</strong></p>
+          <button type="button" class="btn btn-outline btn-full" id="mobile-logout-btn">Logout</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="page-main">
+    <section class="page-banner admin-banner">
+      <div class="container page-banner-row">
+        <div>
+          <p class="section-kicker">Platform Governance</p>
+          <h1 class="page-title">Administration &amp; Moderation Dashboard</h1>
+          <p class="page-subtitle">
+            Monitor platform health, moderate ideas and anonymous evaluations safely, manage account restrictions, and audit every administrative action.
+          </p>
+        </div>
+        <div class="dashboard-quick-links">
+          <a href="dashboard.html" class="btn btn-outline">My Dashboard</a>
+          <button type="button" class="btn btn-primary" id="admin-refresh-btn">Refresh Data</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section admin-section">
+      <div class="container">
+        <div id="admin-global-alert" class="form-alert" role="alert" aria-live="polite" hidden></div>
+
+        <!-- Section Navigation Tabs -->
+        <div class="admin-tabs" role="tablist" aria-label="Admin Dashboard Sections">
+          <button type="button" id="tab-overview" class="admin-tab is-active" role="tab" aria-selected="true" aria-controls="panel-overview" tabindex="0" data-admin-tab="overview">Overview</button>
+          <button type="button" id="tab-users" class="admin-tab" role="tab" aria-selected="false" aria-controls="panel-users" tabindex="-1" data-admin-tab="users">Users</button>
+          <button type="button" id="tab-ideas" class="admin-tab" role="tab" aria-selected="false" aria-controls="panel-ideas" tabindex="-1" data-admin-tab="ideas">Ideas</button>
+          <button type="button" id="tab-evaluations" class="admin-tab" role="tab" aria-selected="false" aria-controls="panel-evaluations" tabindex="-1" data-admin-tab="evaluations">Evaluations</button>
+          <button type="button" id="tab-history" class="admin-tab" role="tab" aria-selected="false" aria-controls="panel-history" tabindex="-1" data-admin-tab="history">Moderation History</button>
+        </div>
+
+        <!-- 1. OVERVIEW PANEL -->
+        <section class="admin-panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+          <div id="overview-loading" class="state-card" role="status" aria-live="polite">
+            <p class="state-title">Loading platform overview...</p>
+            <p class="state-text">Aggregating user, idea, evaluation, and moderation metrics.</p>
+          </div>
+          <div id="overview-content" hidden>
+            <div class="kpi-grid kpi-grid-admin" aria-label="Platform Statistics">
+              <article class="kpi-card">
+                <span class="kpi-label">Registered Users</span>
+                <strong class="kpi-value" id="ov-total-users">0</strong>
+                <span class="kpi-sub"><span id="ov-active-users">0</span> active &bull; <span id="ov-blocked-users">0</span> blocked</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-label">Total Ideas</span>
+                <strong class="kpi-value" id="ov-total-ideas">0</strong>
+                <span class="kpi-sub"><span id="ov-visible-ideas">0</span> visible &bull; <span id="ov-hidden-ideas">0</span> hidden</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-label">Visible Evaluations</span>
+                <strong class="kpi-value" id="ov-visible-evals">0</strong>
+                <span class="kpi-sub"><span id="ov-hidden-evals">0</span> hidden by moderation</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-label">Overall Weighted Score</span>
+                <strong class="kpi-value" id="ov-avg-score">—</strong>
+                <span class="kpi-sub">Visible evaluations on visible ideas</span>
+              </article>
+            </div>
+
+            <div class="admin-overview-grid">
+              <div class="dashboard-panel">
+                <div class="dashboard-panel-header">
+                  <div>
+                    <h2 class="dashboard-panel-title">Category Distribution</h2>
+                    <p class="dashboard-panel-sub">Total and currently visible ideas per domain.</p>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table class="admin-table admin-table-compact">
+                    <thead>
+                      <tr>
+                        <th scope="col">Category</th>
+                        <th scope="col">Total</th>
+                        <th scope="col">Visible</th>
+                      </tr>
+                    </thead>
+                    <tbody id="ov-categories-body"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="dashboard-panel">
+                <div class="dashboard-panel-header">
+                  <div>
+                    <h2 class="dashboard-panel-title">Recent Registrations</h2>
+                    <p class="dashboard-panel-sub">Newest member accounts and current status.</p>
+                  </div>
+                </div>
+                <div id="ov-registrations-list" class="overview-mini-list"></div>
+              </div>
+            </div>
+
+            <div class="admin-overview-grid">
+              <div class="dashboard-panel">
+                <div class="dashboard-panel-header">
+                  <div>
+                    <h2 class="dashboard-panel-title">Recent Idea Submissions</h2>
+                    <p class="dashboard-panel-sub">Latest submissions (submitter identities hidden).</p>
+                  </div>
+                </div>
+                <div id="ov-ideas-list" class="overview-mini-list"></div>
+              </div>
+
+              <div class="dashboard-panel">
+                <div class="dashboard-panel-header">
+                  <div>
+                    <h2 class="dashboard-panel-title">Recent Moderation Activity</h2>
+                    <p class="dashboard-panel-sub">Latest immutable audit entries across the platform.</p>
+                  </div>
+                </div>
+                <div id="ov-moderation-list" class="overview-mini-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. USERS PANEL -->
+        <section class="admin-panel" id="panel-users" role="tabpanel" aria-labelledby="tab-users" hidden>
+          <div class="admin-toolbar">
+            <input type="search" id="users-search-input" class="form-input admin-search" placeholder="Search by full name or email..." aria-label="Search users">
+            <select id="users-status-filter" class="form-input admin-select" aria-label="Filter by account status">
+              <option value="ALL">All Statuses</option>
+              <option value="ACTIVE">Active</option>
+              <option value="BLOCKED">Blocked</option>
+            </select>
+            <button type="button" class="btn btn-primary" id="users-search-btn">Search</button>
+          </div>
+
+          <div id="users-loading" class="state-card" role="status" aria-live="polite" hidden>
+            <p class="state-title">Loading user accounts...</p>
+          </div>
+          <div id="users-empty" class="state-card" hidden>
+            <h2 class="state-title">No Matching Users</h2>
+            <p class="state-text">Try adjusting your search query or account status filter.</p>
+          </div>
+
+          <div id="users-table-wrap" class="table-wrap" hidden>
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th scope="col">ID</th>
+                  <th scope="col">User</th>
+                  <th scope="col">Role</th>
+                  <th scope="col">Joined</th>
+                  <th scope="col">Ideas</th>
+                  <th scope="col">Evals</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="users-table-body"></tbody>
+            </table>
+          </div>
+
+          <nav id="users-pagination" class="pagination-bar" aria-label="Users pagination" hidden>
+            <button type="button" class="btn btn-outline btn-sm" id="users-prev-btn">Previous</button>
+            <span class="pagination-info" id="users-page-info"></span>
+            <button type="button" class="btn btn-outline btn-sm" id="users-next-btn">Next</button>
+          </nav>
+        </section>
+
+        <!-- 3. IDEAS PANEL -->
+        <section class="admin-panel" id="panel-ideas" role="tabpanel" aria-labelledby="tab-ideas" hidden>
+          <div class="privacy-notice-banner" role="note">
+            <strong>Submitter Anonymity Preserved:</strong> Ideas are reviewed strictly on content. Hiding an idea removes it from public discovery reversibly without deleting records.
+          </div>
+
+          <div class="admin-toolbar">
+            <input type="search" id="ideas-search-input" class="form-input admin-search" placeholder="Search idea titles or descriptions..." aria-label="Search ideas">
+            <select id="ideas-category-filter" class="form-input admin-select" aria-label="Filter by category">
+              <option value="">All Categories</option>
+              <option value="Technology">Technology</option>
+              <option value="Education">Education</option>
+              <option value="Healthcare">Healthcare</option>
+              <option value="Environment">Environment</option>
+              <option value="Business">Business</option>
+              <option value="Social Innovation">Social Innovation</option>
+            </select>
+            <select id="ideas-status-filter" class="form-input admin-select" aria-label="Filter by moderation status">
+              <option value="ALL">All Statuses</option>
+              <option value="VISIBLE">Visible</option>
+              <option value="HIDDEN">Hidden</option>
+            </select>
+            <button type="button" class="btn btn-primary" id="ideas-search-btn">Search</button>
+          </div>
+
+          <div id="ideas-loading" class="state-card" role="status" aria-live="polite" hidden>
+            <p class="state-title">Loading ideas...</p>
+          </div>
+          <div id="ideas-empty" class="state-card" hidden>
+            <h2 class="state-title">No Matching Ideas</h2>
+            <p class="state-text">Try adjusting your keyword search, category, or visibility filter.</p>
+          </div>
+
+          <div id="ideas-table-wrap" class="table-wrap" hidden>
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th scope="col">ID</th>
+                  <th scope="col">Idea Title</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Created</th>
+                  <th scope="col">Evaluations</th>
+                  <th scope="col">Avg Score</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="ideas-table-body"></tbody>
+            </table>
+          </div>
+
+          <nav id="ideas-pagination" class="pagination-bar" aria-label="Ideas pagination" hidden>
+            <button type="button" class="btn btn-outline btn-sm" id="ideas-prev-btn">Previous</button>
+            <span class="pagination-info" id="ideas-page-info"></span>
+            <button type="button" class="btn btn-outline btn-sm" id="ideas-next-btn">Next</button>
+          </nav>
+        </section>
+
+        <!-- 4. EVALUATIONS PANEL (STRICTLY ANONYMOUS) -->
+        <section class="admin-panel" id="panel-evaluations" role="tabpanel" aria-labelledby="tab-evaluations" hidden>
+          <div class="privacy-notice-banner" role="note">
+            <strong>Anonymity Protection Active:</strong> Evaluator identities (names, emails, and user IDs) are permanently hidden in this review workspace.
+          </div>
+
+          <div class="admin-toolbar">
+            <input type="search" id="evals-search-input" class="form-input admin-search" placeholder="Search feedback text or idea title..." aria-label="Search evaluations">
+            <select id="evals-status-filter" class="form-input admin-select" aria-label="Filter by evaluation status">
+              <option value="ALL">All Statuses</option>
+              <option value="VISIBLE">Visible</option>
+              <option value="HIDDEN">Hidden</option>
+            </select>
+            <label class="admin-checkbox-label">
+              <input type="checkbox" id="evals-feedback-only">
+              <span>With written feedback only</span>
+            </label>
+            <button type="button" class="btn btn-primary" id="evals-search-btn">Search</button>
+          </div>
+
+          <div id="evals-loading" class="state-card" role="status" aria-live="polite" hidden>
+            <p class="state-title">Loading evaluations...</p>
+          </div>
+          <div id="evals-empty" class="state-card" hidden>
+            <h2 class="state-title">No Matching Evaluations</h2>
+            <p class="state-text">No anonymous evaluations matched the selected filter criteria.</p>
+          </div>
+          <div id="evals-list" class="admin-eval-list" hidden></div>
+
+          <nav id="evals-pagination" class="pagination-bar" aria-label="Evaluations pagination" hidden>
+            <button type="button" class="btn btn-outline btn-sm" id="evals-prev-btn">Previous</button>
+            <span class="pagination-info" id="evals-page-info"></span>
+            <button type="button" class="btn btn-outline btn-sm" id="evals-next-btn">Next</button>
+          </nav>
+        </section>
+
+        <!-- 5. MODERATION HISTORY PANEL -->
+        <section class="admin-panel" id="panel-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+          <div class="privacy-notice-banner" role="note">
+            <strong>Immutable Audit Log:</strong> Every moderation action and mandatory reason is permanently recorded in append-only history.
+          </div>
+
+          <div class="admin-toolbar">
+            <select id="history-target-filter" class="form-input admin-select" aria-label="Filter by target type">
+              <option value="ALL">All Targets</option>
+              <option value="USER">Users</option>
+              <option value="IDEA">Ideas</option>
+              <option value="EVALUATION">Evaluations</option>
+            </select>
+            <select id="history-action-filter" class="form-input admin-select" aria-label="Filter by action type">
+              <option value="ALL">All Actions</option>
+              <option value="BLOCK_USER">Block User</option>
+              <option value="UNBLOCK_USER">Unblock User</option>
+              <option value="HIDE_IDEA">Hide Idea</option>
+              <option value="RESTORE_IDEA">Restore Idea</option>
+              <option value="HIDE_EVALUATION">Hide Evaluation</option>
+              <option value="RESTORE_EVALUATION">Restore Evaluation</option>
+            </select>
+            <button type="button" class="btn btn-primary" id="history-filter-btn">Apply Filter</button>
+          </div>
+
+          <div id="history-loading" class="state-card" role="status" aria-live="polite" hidden>
+            <p class="state-title">Loading moderation history...</p>
+          </div>
+          <div id="history-empty" class="state-card" hidden>
+            <h2 class="state-title">No Moderation Actions Recorded</h2>
+            <p class="state-text">Audit entries will appear here automatically whenever an administrator blocks/unblocks an account or hides/restores content.</p>
+          </div>
+
+          <div id="history-table-wrap" class="table-wrap" hidden>
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th scope="col">Date &amp; Time</th>
+                  <th scope="col">Administrator</th>
+                  <th scope="col">Action</th>
+                  <th scope="col">Target</th>
+                  <th scope="col">Transition</th>
+                  <th scope="col">Reason</th>
+                </tr>
+              </thead>
+              <tbody id="history-table-body"></tbody>
+            </table>
+          </div>
+
+          <nav id="history-pagination" class="pagination-bar" aria-label="Moderation history pagination" hidden>
+            <button type="button" class="btn btn-outline btn-sm" id="history-prev-btn">Previous</button>
+            <span class="pagination-info" id="history-page-info"></span>
+            <button type="button" class="btn btn-outline btn-sm" id="history-next-btn">Next</button>
+          </nav>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <!-- Moderation Action Confirmation Modal (Mandatory Reason) -->
+  <div class="modal-backdrop" id="moderation-action-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="mod-modal-title">
+      <div class="modal-header">
+        <div>
+          <span class="badge badge-indigo">Audit-Logged Action</span>
+          <h2 class="modal-title" id="mod-modal-title">Confirm Moderation Action</h2>
+          <p class="modal-meta" id="mod-modal-subtitle"></p>
+        </div>
+        <button type="button" class="modal-close" id="mod-modal-close" aria-label="Close dialog">&times;</button>
+      </div>
+
+      <form id="mod-action-form" class="auth-form" novalidate>
+        <div id="mod-modal-alert" class="form-alert" role="alert" hidden></div>
+        <p class="mod-modal-impact" id="mod-modal-impact"></p>
+
+        <div class="form-field">
+          <label class="form-label" for="mod-reason-input">Mandatory Reason (5–500 characters)</label>
+          <textarea
+            id="mod-reason-input"
+            name="reason"
+            class="form-input form-textarea"
+            rows="4"
+            maxlength="500"
+            aria-describedby="mod-reason-error"
+            required
+            placeholder="Explain why this moderation action is being taken. This reason is permanently recorded in the audit log."
+          ></textarea>
+          <div class="field-meta-row">
+            <span class="field-error" id="mod-reason-error" aria-live="polite"></span>
+            <span class="char-counter"><span id="mod-reason-count">0</span> / 500</span>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="mod-modal-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="mod-modal-submit">Confirm Action</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Target Moderation History Modal -->
+  <div class="modal-backdrop" id="target-history-modal" hidden>
+    <div class="modal-card modal-card-wide" role="dialog" aria-modal="true" aria-labelledby="target-history-title">
+      <div class="modal-header">
+        <div>
+          <span class="badge badge-muted">Immutable Audit Trail</span>
+          <h2 class="modal-title" id="target-history-title">Moderation History</h2>
+          <p class="modal-meta" id="target-history-subtitle"></p>
+        </div>
+        <button type="button" class="modal-close" id="target-history-close" aria-label="Close history dialog">&times;</button>
+      </div>
+
+      <div id="target-history-alert" class="form-alert" role="alert" hidden></div>
+      <div id="target-history-loading" class="state-card" role="status" aria-live="polite" hidden>
+        <p class="state-title">Loading moderation history...</p>
+      </div>
+      <div id="target-history-empty" class="empty-inline-state" hidden><p>No moderation history recorded for this item.</p></div>
+      <div id="target-history-list" class="dashboard-list"></div>
+
+      <nav id="target-history-pagination" class="pagination-bar" aria-label="Target history pagination" hidden>
+        <button type="button" class="btn btn-outline btn-sm" id="target-history-prev">Previous</button>
+        <span class="pagination-info" id="target-history-page-info"></span>
+        <button type="button" class="btn btn-outline btn-sm" id="target-history-next">Next</button>
+      </nav>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="target-history-done">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="admin-toast" role="status" aria-live="polite" hidden>
+    <div class="toast-content">
+      <span class="badge badge-indigo" id="admin-toast-badge">Success</span>
+      <p id="admin-toast-message"></p>
+    </div>
+    <button type="button" class="toast-close" id="admin-toast-close" aria-label="Dismiss notification">&times;</button>
+  </div>
+
+  <footer class="site-footer site-footer-compact">
+    <div class="container footer-bottom">
+      <p>&copy; 2026 IdeaBridge &mdash; Platform Administration</p>
+      <p class="footer-note">All moderation actions are logged immutably and enforce strict evaluator privacy.</p>
+    </div>
+  </footer>
+</body>
+</html>

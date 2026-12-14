@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="IdeaBridge — A community-driven anonymous idea sharing and evaluation platform. Connect Ideas. Discover Potential. Build Innovation.">
+  <title>IdeaBridge — Connect Ideas. Discover Potential. Build Innovation.</title>
+  <link rel="icon" type="image/svg+xml" href="css/favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/app.js" defer></script>
+  <script src="js/nav-bubble.js" defer></script>
+</head>
+<body class="has-hero-header">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- Sticky Navigation -->
+  <header class="site-header" id="site-header">
+    <div class="container nav-container">
+      <a href="#home" class="brand" aria-label="IdeaBridge Home">
+        <span class="brand-name">IdeaBridge</span>
+      </a>
+
+      <nav class="primary-nav" aria-label="Primary Navigation">
+        <ul class="nav-links">
+          <li><a href="#home" class="nav-link is-active">Home</a></li>
+          <li><a href="explore.html" class="nav-link">Explore Ideas</a></li>
+          <li data-auth-only hidden><a href="dashboard.html" class="nav-link">Dashboard</a></li>
+          <li data-auth-only hidden><a href="submit-idea.html" class="nav-link">Submit Idea</a></li>
+          <li data-auth-only hidden><a href="my-ideas.html" class="nav-link">My Ideas</a></li>
+          <li data-admin-only hidden><a href="admin-dashboard.html" class="nav-link">Admin</a></li>
+          <li><a href="#how-it-works" class="nav-link">How It Works</a></li>
+          <li><a href="#why-ideabridge" class="nav-link">About</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions" id="nav-guest-actions">
+        <a href="login.html" class="btn btn-ghost">Login</a>
+        <a href="register.html" class="btn btn-primary">Sign Up</a>
+      </div>
+
+      <div class="nav-actions nav-user-actions" id="nav-user-actions" hidden>
+        <div class="profile-menu" id="profile-menu">
+          <button
+            type="button"
+            class="profile-icon-btn"
+            id="profile-menu-btn"
+            aria-label="Account menu"
+            aria-haspopup="true"
+            aria-expanded="false"
+            aria-controls="profile-dropdown"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+              <circle cx="12" cy="8.5" r="3.75" stroke="currentColor" stroke-width="1.75"/>
+              <path d="M5 19.25C5.95 15.95 8.65 14 12 14C15.35 14 18.05 15.95 19 19.25" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+            </svg>
+          </button>
+
+          <div class="profile-dropdown" id="profile-dropdown" role="region" aria-label="Account details" hidden>
+            <div class="profile-dropdown-header">
+              <span class="profile-dropdown-name" id="nav-user-name"></span>
+              <p class="profile-dropdown-email" id="nav-user-email"></p>
+              <p class="profile-dropdown-role" id="nav-user-role"></p>
+            </div>
+            <div class="profile-dropdown-links">
+              <a href="dashboard.html" class="profile-dropdown-item">Dashboard</a>
+              <a href="admin-dashboard.html" class="profile-dropdown-item" data-admin-only hidden>Admin Dashboard</a>
+            </div>
+            <div class="profile-dropdown-footer">
+              <button type="button" class="profile-dropdown-item profile-dropdown-logout" id="desktop-logout-btn">Logout</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="menu-toggle"
+        id="menu-toggle"
+        aria-label="Open navigation menu"
+        aria-expanded="false"
+        aria-controls="mobile-nav"
+      >
+        <span class="menu-toggle-bar" aria-hidden="true"></span>
+        <span class="menu-toggle-bar" aria-hidden="true"></span>
+        <span class="menu-toggle-bar" aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <!-- Mobile Navigation Panel -->
+    <div class="mobile-nav" id="mobile-nav" hidden>
+      <div class="container mobile-nav-inner">
+        <nav aria-label="Mobile Navigation">
+          <ul class="mobile-nav-links">
+            <li><a href="#home" class="mobile-nav-link">Home</a></li>
+            <li><a href="explore.html" class="mobile-nav-link">Explore Ideas</a></li>
+            <li data-auth-only hidden><a href="dashboard.html" class="mobile-nav-link">Dashboard</a></li>
+            <li data-auth-only hidden><a href="submit-idea.html" class="mobile-nav-link">Submit Idea</a></li>
+            <li data-auth-only hidden><a href="my-ideas.html" class="mobile-nav-link">My Ideas</a></li>
+            <li data-admin-only hidden><a href="admin-dashboard.html" class="mobile-nav-link">Admin Dashboard</a></li>
+            <li><a href="#how-it-works" class="mobile-nav-link">How It Works</a></li>
+            <li><a href="#why-ideabridge" class="mobile-nav-link">About</a></li>
+          </ul>
+        </nav>
+        <div class="mobile-nav-actions" id="mobile-guest-actions">
+          <a href="login.html" class="btn btn-outline btn-full">Login</a>
+          <a href="register.html" class="btn btn-primary btn-full">Sign Up</a>
+        </div>
+        <div class="mobile-user-actions" id="mobile-user-actions" hidden>
+          <p class="mobile-user-greeting">Signed in as <strong id="mobile-user-name"></strong></p>
+          <button type="button" class="btn btn-outline btn-full" id="mobile-logout-btn">Logout</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- Hero Section -->
+    <section class="hero" id="home" aria-labelledby="hero-heading">
+      <div class="container">
+        <div class="hero-content">
+          <h1 id="hero-heading" class="hero-title">
+            Great Ideas Deserve to Be Discovered.
+          </h1>
+          <p class="hero-subtitle">
+            Share your ideas, discover fresh perspectives, and help innovative concepts reach their potential through unbiased community evaluation.
+          </p>
+
+          <div class="hero-actions">
+            <a href="explore.html" class="btn btn-hero-primary btn-lg">
+              Explore Ideas
+            </a>
+            <a href="submit-idea.html" class="btn btn-hero-secondary btn-lg">
+              Share Your Idea
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Evaluation Preview Section -->
+    <section class="section eval-showcase" id="evaluation-preview" aria-labelledby="eval-preview-heading">
+      <div class="container eval-showcase-grid">
+        <div class="eval-showcase-copy">
+          <p class="section-kicker">Evaluation Preview</p>
+          <h2 id="eval-preview-heading" class="section-title">
+            Ideas Judged on Substance, Never Popularity
+          </h2>
+          <p class="section-subtitle">
+            Submissions remain anonymous during peer review so every concept is assessed purely on clarity, practicality, and community value using four weighted criteria.
+          </p>
+
+          <ul class="eval-weights-list" aria-label="Weighted evaluation criteria breakdown">
+            <li>
+              <strong>Originality</strong>
+              <span class="eval-weight-value">30%</span>
+            </li>
+            <li>
+              <strong>Feasibility</strong>
+              <span class="eval-weight-value">25%</span>
+            </li>
+            <li>
+              <strong>Usefulness</strong>
+              <span class="eval-weight-value">25%</span>
+            </li>
+            <li>
+              <strong>Practical / Social Impact</strong>
+              <span class="eval-weight-value">20%</span>
+            </li>
+          </ul>
+
+          <p class="eval-showcase-note">
+            Illustrative sample below. Live weighted scores are calculated server-side from verified peer evaluations.
+          </p>
+        </div>
+
+        <div class="preview-card preview-card-main" aria-label="Illustrative preview of IdeaBridge anonymous evaluation workflow">
+          <div class="preview-header">
+            <span class="preview-label">Sample Evaluation</span>
+            <span class="preview-author-meta">Author: Anonymous</span>
+          </div>
+          <h3 class="preview-title">Solar-Powered Campus Micro-Desalination Kiosk</h3>
+          <p class="preview-desc">
+            Compact rooftop water purification unit powered by off-grid solar panels for rural student hostels.
+          </p>
+
+          <div class="criteria-list" aria-label="Sample weighted scoring criteria">
+            <div class="criteria-row">
+              <div class="criteria-meta">
+                <span>Originality <strong>(30%)</strong></span>
+                <span>9.0 / 10</span>
+              </div>
+              <div class="criteria-track" role="presentation">
+                <div class="criteria-fill fill-90"></div>
+              </div>
+            </div>
+            <div class="criteria-row">
+              <div class="criteria-meta">
+                <span>Feasibility <strong>(25%)</strong></span>
+                <span>8.4 / 10</span>
+              </div>
+              <div class="criteria-track" role="presentation">
+                <div class="criteria-fill fill-84"></div>
+              </div>
+            </div>
+            <div class="criteria-row">
+              <div class="criteria-meta">
+                <span>Usefulness <strong>(25%)</strong></span>
+                <span>9.2 / 10</span>
+              </div>
+              <div class="criteria-track" role="presentation">
+                <div class="criteria-fill fill-92"></div>
+              </div>
+            </div>
+            <div class="criteria-row">
+              <div class="criteria-meta">
+                <span>Practical / Social Impact <strong>(20%)</strong></span>
+                <span>9.5 / 10</span>
+              </div>
+              <div class="criteria-track" role="presentation">
+                <div class="criteria-fill fill-95"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="preview-footer">
+            <div>
+              <span class="preview-score-label">Sample Weighted Score</span>
+              <p class="preview-score-value">9.00 <span>/ 10</span></p>
+            </div>
+            <span class="preview-category-tag">Environment</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works -->
+    <section class="section section-alt" id="how-it-works" aria-labelledby="how-heading">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-kicker">How It Works</p>
+          <h2 id="how-heading" class="section-title">From Raw Concept to Validated Innovation</h2>
+          <p class="section-subtitle">
+            Every registered community member can participate as both an idea contributor and an unbiased evaluator.
+          </p>
+        </div>
+
+        <div class="steps-grid">
+          <article class="step-card">
+            <div class="step-top">
+              <span class="step-number">01</span>
+              <span class="icon-chip" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+                  <path d="M9 18H15M10 21H14M12 3C8.69 3 6 5.69 6 9C6 11.22 7.21 13.16 9 14.2V15.5C9 16.05 9.45 16.5 10 16.5H14C14.55 16.5 15 16.05 15 15.5V14.2C16.79 13.16 18 11.22 18 9C18 5.69 15.31 3 12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+            </div>
+            <h3 class="card-title">Share Ideas</h3>
+            <p class="card-text">
+              Submit your innovative concepts with a clear description and category while keeping your identity private during evaluation.
+            </p>
+          </article>
+
+          <article class="step-card">
+            <div class="step-top">
+              <span class="step-number">02</span>
+              <span class="icon-chip" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+                  <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/>
+                  <path d="M20 20L16.2 16.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </span>
+            </div>
+            <h3 class="card-title">Discover Ideas</h3>
+            <p class="card-text">
+              Explore ideas from the community across diverse domains using structured categories and merit-focused browsing.
+            </p>
+          </article>
+
+          <article class="step-card">
+            <div class="step-top">
+              <span class="step-number">03</span>
+              <span class="icon-chip" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+                  <path d="M9 12L11 14L15 10M21 12C21 16.97 16.97 21 12 21C7.03 21 3 16.97 3 12C3 7.03 7.03 3 12 3C16.97 3 21 7.03 21 12Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+            </div>
+            <h3 class="card-title">Evaluate Ideas</h3>
+            <p class="card-text">
+              Provide constructive anonymous feedback and score peer ideas across originality, feasibility, usefulness, and impact.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Explore Categories -->
+    <section class="section" id="categories" aria-labelledby="categories-heading">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-kicker">Explore Categories</p>
+          <h2 id="categories-heading" class="section-title">Innovation Across Six Core Domains</h2>
+          <p class="section-subtitle">
+            Browse thematic areas designed to organize submissions clearly. Select a category to preview matching sample ideas below.
+          </p>
+        </div>
+
+        <div class="categories-grid">
+          <button type="button" class="category-card" data-category-trigger="Technology" aria-pressed="false">
+            <span class="category-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+                <rect x="7" y="7" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M9 3V7M15 3V7M9 17V21M15 17V21M3 9H7M3 15H7M17 9H21M17 15H21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="category-name">Technology</span>
+            <span class="category-desc">Software tools, automation, accessibility tech, and smart infrastructure.</span>
+          </button>
+
+          <button type="button" class="category-card" data-category-trigger="Education" aria-pressed="false">
+            <span class="category-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+                <path d="M12 4L3 9L12 14L21 9L12 4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M6 11V16.5C6 18 8.7 19.5 12 19.5C15.3 19.5 18 18 18 16.5V11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="category-name">Education</span>
+            <span class="category-desc">Interactive learning methods, peer mentoring, and campus productivity.</span>
+          </button>
+
+          <button type="button" class="category-card" data-category-trigger="Healthcare" aria-pressed="false">
+            <span class="category-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+                <path d="M12 20.5C12 20.5 4 15.2 4 9.5C4 6.7 6.2 4.5 9 4.5C10.7 4.5 12 5.4 12 5.4C12 5.4 13.3 4.5 15 4.5C17.8 4.5 20 6.7 20 9.5C20 15.2 12 20.5 12 20.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M12 9V14M9.5 11.5H14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="category-name">Healthcare</span>
+            <span class="category-desc">Preventive wellness, rural clinic workflows, and patient support systems.</span>
+          </button>
+
+          <button type="button" class="category-card" data-category-trigger="Environment" aria-pressed="false">
+            <span class="category-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+                <path d="M19 5C11 5 6 9.5 6 17C13.5 17 19 12.5 19 5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M6 17L4 20M9.5 13.5L14 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="category-name">Environment</span>
+            <span class="category-desc">Clean energy, waste reduction, water conservation, and urban sustainability.</span>
+          </button>
+
+          <button type="button" class="category-card" data-category-trigger="Business" aria-pressed="false">
+            <span class="category-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+                <rect x="3" y="7" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M9 7V5C9 4.45 9.45 4 10 4H14C14.55 4 15 4.45 15 5V7" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M3 12H21" stroke="currentColor" stroke-width="1.8"/>
+              </svg>
+            </span>
+            <span class="category-name">Business</span>
+            <span class="category-desc">Local commerce enablement, lean operations, and sustainable ventures.</span>
+          </button>
+
+          <button type="button" class="category-card" data-category-trigger="Social Innovation" aria-pressed="false">
+            <span class="category-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+                <circle cx="9" cy="8" r="3" stroke="currentColor" stroke-width="1.8"/>
+                <circle cx="16.5" cy="9.5" r="2.5" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M3.5 19C3.5 15.9 6 13.5 9 13.5C12 13.5 14.5 15.9 14.5 19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M14.5 14.3C15.1 14.1 15.8 14 16.5 14C18.9 14 20.5 15.8 20.5 18.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="category-name">Social Innovation</span>
+            <span class="category-desc">Civic engagement, community support networks, and inclusive public initiatives.</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Ideas (Static Demonstration Content) -->
+    <section class="section section-alt" id="featured-ideas" aria-labelledby="featured-heading">
+      <div class="container">
+        <div class="section-header section-header-row">
+          <div>
+            <p class="section-kicker">Featured Ideas</p>
+            <h2 id="featured-heading" class="section-title">Sample Community Concepts</h2>
+            <p class="section-subtitle">
+              Static demonstration cards illustrating how anonymous submissions and weighted evaluation scores will appear.
+            </p>
+          </div>
+          <div class="demo-notice" role="note">
+            <span>Static demonstration data &mdash; <a href="explore.html" class="auth-link">Browse live community ideas</a></span>
+          </div>
+        </div>
+
+        <div class="filter-bar" role="group" aria-label="Filter sample ideas by category">
+          <button type="button" class="filter-pill is-active" data-filter="all" aria-pressed="true">All Samples</button>
+          <button type="button" class="filter-pill" data-filter="Technology" aria-pressed="false">Technology</button>
+          <button type="button" class="filter-pill" data-filter="Education" aria-pressed="false">Education</button>
+          <button type="button" class="filter-pill" data-filter="Healthcare" aria-pressed="false">Healthcare</button>
+          <button type="button" class="filter-pill" data-filter="Environment" aria-pressed="false">Environment</button>
+          <button type="button" class="filter-pill" data-filter="Business" aria-pressed="false">Business</button>
+          <button type="button" class="filter-pill" data-filter="Social Innovation" aria-pressed="false">Social Innovation</button>
+        </div>
+
+        <div class="ideas-grid" id="ideas-grid">
+          <article class="idea-card" data-category="Education">
+            <div class="idea-card-top">
+              <span class="idea-meta-category">Education</span>
+              <span class="idea-meta-note">Sample</span>
+            </div>
+            <h3 class="idea-title">Offline-First Peer Study Notes Exchange</h3>
+            <p class="idea-summary">
+              A lightweight local-network hub for colleges allowing students to share verified lecture summaries and lab guides without requiring constant high-speed internet.
+            </p>
+            <div class="idea-footer">
+              <span class="idea-author">Submitted Anonymously</span>
+              <span class="idea-score" aria-label="Sample weighted score 8.9 out of 10">
+                <strong>8.9</strong> / 10 <small>Sample</small>
+              </span>
+            </div>
+          </article>
+
+          <article class="idea-card" data-category="Healthcare">
+            <div class="idea-card-top">
+              <span class="idea-meta-category">Healthcare</span>
+              <span class="idea-meta-note">Sample</span>
+            </div>
+            <h3 class="idea-title">Multilingual Prescription Reminder Cards</h3>
+            <p class="idea-summary">
+              Color-coded printed and SMS medication schedules designed for elderly patients in semi-urban clinics to reduce dosage confusion after hospital discharge.
+            </p>
+            <div class="idea-footer">
+              <span class="idea-author">Submitted Anonymously</span>
+              <span class="idea-score" aria-label="Sample weighted score 9.2 out of 10">
+                <strong>9.2</strong> / 10 <small>Sample</small>
+              </span>
+            </div>
+          </article>
+
+          <article class="idea-card" data-category="Environment">
+            <div class="idea-card-top">
+              <span class="idea-meta-category">Environment</span>
+              <span class="idea-meta-note">Sample</span>
+            </div>
+            <h3 class="idea-title">Smart Composting Bins for College Hostels</h3>
+            <p class="idea-summary">
+              Low-cost modular compost bins paired with simple temperature tracking to turn daily dining hall food waste into usable campus garden fertilizer.
+            </p>
+            <div class="idea-footer">
+              <span class="idea-author">Submitted Anonymously</span>
+              <span class="idea-score" aria-label="Sample weighted score 8.7 out of 10">
+                <strong>8.7</strong> / 10 <small>Sample</small>
+              </span>
+            </div>
+          </article>
+
+          <article class="idea-card" data-category="Technology">
+            <div class="idea-card-top">
+              <span class="idea-meta-category">Technology</span>
+              <span class="idea-meta-note">Sample</span>
+            </div>
+            <h3 class="idea-title">Low-Bandwidth Civic Issue Photo Reporter</h3>
+            <p class="idea-summary">
+              A compact web tool that compresses streetlight, road, and water-leak reports with location tags so municipal teams can prioritize local repairs faster.
+            </p>
+            <div class="idea-footer">
+              <span class="idea-author">Submitted Anonymously</span>
+              <span class="idea-score" aria-label="Sample weighted score 8.5 out of 10">
+                <strong>8.5</strong> / 10 <small>Sample</small>
+              </span>
+            </div>
+          </article>
+
+          <article class="idea-card" data-category="Business">
+            <div class="idea-card-top">
+              <span class="idea-meta-category">Business</span>
+              <span class="idea-meta-note">Sample</span>
+            </div>
+            <h3 class="idea-title">Shared Equipment Pool for Student Makers</h3>
+            <p class="idea-summary">
+              A transparent reservation ledger helping small student startups and project teams borrow prototyping tools and sensors at minimal cost.
+            </p>
+            <div class="idea-footer">
+              <span class="idea-author">Submitted Anonymously</span>
+              <span class="idea-score" aria-label="Sample weighted score 8.4 out of 10">
+                <strong>8.4</strong> / 10 <small>Sample</small>
+              </span>
+            </div>
+          </article>
+
+          <article class="idea-card" data-category="Social Innovation">
+            <div class="idea-card-top">
+              <span class="idea-meta-category">Social Innovation</span>
+              <span class="idea-meta-note">Sample</span>
+            </div>
+            <h3 class="idea-title">Neighborhood Skill-Swap Directory</h3>
+            <p class="idea-summary">
+              A community-moderated directory connecting residents who can trade practical skills—such as basic repairs, tutoring, and resume review—without financial barriers.
+            </p>
+            <div class="idea-footer">
+              <span class="idea-author">Submitted Anonymously</span>
+              <span class="idea-score" aria-label="Sample weighted score 9.0 out of 10">
+                <strong>9.0</strong> / 10 <small>Sample</small>
+              </span>
+            </div>
+          </article>
+        </div>
+
+        <p class="filter-status" id="filter-status" aria-live="polite">
+          Showing all 6 static demonstration ideas.
+        </p>
+      </div>
+    </section>
+
+    <!-- Why IdeaBridge -->
+    <section class="section" id="why-ideabridge" aria-labelledby="why-heading">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-kicker">Why IdeaBridge?</p>
+          <h2 id="why-heading" class="section-title">Designed for Fair, Transparent Idea Evaluation</h2>
+          <p class="section-subtitle">
+            Traditional platforms often reward popularity over substance. IdeaBridge puts every concept on a level playing field.
+          </p>
+        </div>
+
+        <div class="benefits-grid">
+          <article class="benefit-card">
+            <span class="icon-chip" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+                <path d="M12 3L4 7V12C4 16.5 7.4 20.6 12 22C16.6 20.6 20 16.5 20 12V7L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M9.5 12L11.2 13.7L14.8 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <h3 class="card-title">Anonymous Evaluation</h3>
+            <p class="card-text">
+              Creator identities are hidden during the evaluation process so ideas are judged purely on quality rather than reputation or influence.
+            </p>
+          </article>
+
+          <article class="benefit-card">
+            <span class="icon-chip" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+                <circle cx="8.5" cy="8.5" r="3" stroke="currentColor" stroke-width="1.8"/>
+                <circle cx="16.5" cy="9.5" r="2.5" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M3 19C3 16 5.5 13.8 8.5 13.8C11.5 13.8 14 16 14 19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M14.5 14.5C15.1 14.3 15.8 14.2 16.5 14.2C19 14.2 21 16 21 18.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <h3 class="card-title">Community-Driven Innovation</h3>
+            <p class="card-text">
+              There are no permanent contributor or evaluator roles—every registered member can both share ideas and evaluate concepts from peers.
+            </p>
+          </article>
+
+          <article class="benefit-card">
+            <span class="icon-chip" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+                <path d="M5 19V11M12 19V5M19 19V8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <h3 class="card-title">Structured Scoring</h3>
+            <p class="card-text">
+              Transparent weighted criteria—Originality (30%), Feasibility (25%), Usefulness (25%), and Practical/Social Impact (20%)—replace vague upvotes.
+            </p>
+          </article>
+
+          <article class="benefit-card">
+            <span class="icon-chip" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+                <path d="M20 11.5C20 15.64 16.42 19 12 19C10.56 19 9.21 18.64 8.05 18.02L4 19L5.12 15.56C4.41 14.38 4 12.99 4 11.5C4 7.36 7.58 4 12 4C16.42 4 20 7.36 20 11.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <h3 class="card-title">Constructive Feedback</h3>
+            <p class="card-text">
+              Actionable peer comments accompany numerical evaluations to help creators refine feasibility, strengthen impact, and iterate effectively.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a href="#home" class="brand brand-footer">
+          <span class="brand-name">IdeaBridge</span>
+        </a>
+        <p class="footer-description">
+          A Java-based community-driven anonymous idea sharing and evaluation platform built for fair, structured innovation.
+        </p>
+        <p class="footer-tagline">Connect Ideas. Discover Potential. Build Innovation.</p>
+      </div>
+
+      <nav class="footer-nav" aria-label="Footer Navigation">
+        <h2 class="footer-heading">Platform</h2>
+        <ul>
+          <li><a href="#home">Home</a></li>
+          <li><a href="explore.html">Explore Ideas</a></li>
+          <li><a href="submit-idea.html">Submit Idea</a></li>
+          <li><a href="#categories">Categories</a></li>
+          <li><a href="#how-it-works">How It Works</a></li>
+          <li><a href="#why-ideabridge">About</a></li>
+        </ul>
+      </nav>
+    </div>
+
+    <div class="container footer-bottom">
+      <p>&copy; 2026 IdeaBridge. All rights reserved.</p>
+      <p class="footer-note">Anonymous Evaluation &amp; Community Innovation Platform</p>
+    </div>
+  </footer>
+
+  <!-- Accessible Coming-Soon Notice Toast -->
+  <div class="toast" id="coming-soon-toast" role="status" aria-live="polite" hidden>
+    <div class="toast-content">
+      <span class="badge badge-indigo" id="toast-badge">Coming Soon</span>
+      <p id="toast-message"></p>
+    </div>
+    <button type="button" class="toast-close" id="toast-close" aria-label="Dismiss notification">
+      &times;
+    </button>
+  </div>
+</body>
+</html>

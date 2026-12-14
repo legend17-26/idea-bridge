@@ -1,7 +1,9 @@
 package com.ideabridge.controller;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -20,6 +22,50 @@ class HealthControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Test
+    void rootHomepageIsPubliclyAccessible() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void indexHtmlIsPubliclyAccessible() throws Exception {
+        mockMvc.perform(get("/index.html"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("text/html"));
+    }
+
+    @Test
+    void authAndIdeaPagesArePubliclyAccessible() throws Exception {
+        for (String page : new String[]{"/login.html", "/register.html", "/explore.html", "/submit-idea.html", "/my-ideas.html"}) {
+            mockMvc.perform(get(page))
+                    .andExpect(status().isOk())
+                    .andExpect(content().contentTypeCompatibleWith("text/html"));
+        }
+    }
+
+    @Test
+    void stylesheetAssetIsPubliclyAccessible() throws Exception {
+        mockMvc.perform(get("/css/style.css"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("text/css"));
+    }
+
+    @Test
+    void javascriptAssetsArePubliclyAccessible() throws Exception {
+        mockMvc.perform(get("/js/app.js"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", containsString("javascript")));
+
+        mockMvc.perform(get("/js/auth.js"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", containsString("javascript")));
+
+        mockMvc.perform(get("/js/ideas.js"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", containsString("javascript")));
+    }
 
     @Test
     void healthEndpointReturnsUpAndApplicationName() throws Exception {
@@ -47,12 +93,13 @@ class HealthControllerTest {
     @Test
     void nonGetRequestsToHealthRemainProtected() throws Exception {
         mockMvc.perform(post("/api/health"))
-                .andExpect(status().is4xxClientError());
+                .andExpect(status().isForbidden());
     }
 
     @Test
     void otherEndpointsRemainProtectedBySpringSecurity() throws Exception {
         mockMvc.perform(get("/api/protected-check"))
-                .andExpect(status().is4xxClientError());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("Authentication required."));
     }
 }

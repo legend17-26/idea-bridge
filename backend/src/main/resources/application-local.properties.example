@@ -1,0 +1,13 @@
+# ==============================================================================
+# IdeaBridge Local Configuration Template
+# ==============================================================================
+# Copy this file to:
+#   backend/src/main/resources/application-local.properties
+# and replace the placeholder value below with your local MySQL password.
+#
+# IMPORTANT: Never commit application-local.properties or real passwords.
+# ==============================================================================
+
+spring.datasource.url=jdbc:mysql://localhost:3306/ideabridge_db?useUnicode=true&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+spring.datasource.username=ideabridge_user
+spring.datasource.password=REPLACE_WITH_YOUR_LOCAL_MYSQL_PASSWORD
