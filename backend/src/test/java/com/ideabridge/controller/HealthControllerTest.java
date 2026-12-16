@@ -2,6 +2,7 @@ package com.ideabridge.controller;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -88,6 +89,17 @@ class HealthControllerTest {
         mockMvc.perform(get("/api/health").header("Origin", codespacesOrigin))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Access-Control-Allow-Origin", codespacesOrigin));
+    }
+
+    @Test
+    void corsPreflightAllowsCsrfHeaderForLocalFrontendOrigin() throws Exception {
+        mockMvc.perform(options("/api/health")
+                        .header("Origin", "http://localhost:5173")
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "Content-Type, X-XSRF-TOKEN"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
+                .andExpect(header().string("Access-Control-Allow-Headers", containsString("X-XSRF-TOKEN")));
     }
 
     @Test

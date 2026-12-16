@@ -58,14 +58,20 @@ public class IdeaService {
         User owner = findAuthenticatedUser(authenticatedEmail);
         String canonicalCategory = IdeaCategory.normalizeAndValidate(request.category());
 
+        String title = validateTrimmedLength(request.title(), "Idea title", 5, 150);
+        String description = validateTrimmedLength(request.description(), "Description", 10, 2000);
+        String problemStatement = validateTrimmedLength(request.problemStatement(), "Problem statement", 10, 2000);
+        String proposedSolution = validateTrimmedLength(request.proposedSolution(), "Proposed solution", 10, 2000);
+        String expectedImpact = validateTrimmedLength(request.expectedImpact(), "Expected impact", 10, 2000);
+
         Idea idea = new Idea(
                 owner,
-                request.title().trim(),
-                request.description().trim(),
-                request.problemStatement().trim(),
-                request.proposedSolution().trim(),
+                title,
+                description,
+                problemStatement,
+                proposedSolution,
                 canonicalCategory,
-                request.expectedImpact().trim()
+                expectedImpact
         );
 
         Idea saved = ideaRepository.save(idea);
@@ -121,12 +127,12 @@ public class IdeaService {
         }
 
         String canonicalCategory = IdeaCategory.normalizeAndValidate(request.category());
-        idea.setTitle(request.title().trim());
-        idea.setDescription(request.description().trim());
-        idea.setProblemStatement(request.problemStatement().trim());
-        idea.setProposedSolution(request.proposedSolution().trim());
+        idea.setTitle(validateTrimmedLength(request.title(), "Idea title", 5, 150));
+        idea.setDescription(validateTrimmedLength(request.description(), "Description", 10, 2000));
+        idea.setProblemStatement(validateTrimmedLength(request.problemStatement(), "Problem statement", 10, 2000));
+        idea.setProposedSolution(validateTrimmedLength(request.proposedSolution(), "Proposed solution", 10, 2000));
         idea.setCategory(canonicalCategory);
-        idea.setExpectedImpact(request.expectedImpact().trim());
+        idea.setExpectedImpact(validateTrimmedLength(request.expectedImpact(), "Expected impact", 10, 2000));
 
         Idea updated = ideaRepository.save(idea);
         return mapSingleWithAggregate(updated);
@@ -210,5 +216,15 @@ public class IdeaService {
         if (idea.getUser() == null || !idea.getUser().getId().equals(currentUser.getId())) {
             throw new IdeaAccessDeniedException("You do not have permission to modify or delete this idea.");
         }
+    }
+
+    private String validateTrimmedLength(String raw, String fieldLabel, int min, int max) {
+        String trimmed = raw == null ? "" : raw.trim();
+        if (trimmed.length() < min || trimmed.length() > max) {
+            throw new IllegalArgumentException(
+                    fieldLabel + " must be between " + min + " and " + max + " characters."
+            );
+        }
+        return trimmed;
     }
 }

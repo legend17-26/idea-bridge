@@ -1,0 +1,22 @@
+# Build outputs
+target/
+*.jar
+*.war
+*.log
+
+# Local secrets and environment overrides (never bake into image)
+src/main/resources/application-local.properties
+src/main/resources/application-local.yml
+src/main/resources/application-local.yaml
+src/main/resources/application-secret.*
+.env
+.env.*
+
+# IDE, Git, and OS metadata
+.git/
+.gitignore
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

@@ -395,6 +395,29 @@ class IdeaControllerTest {
     }
 
     @Test
+    void whitespacePaddedShortTitleIsRejected() throws Exception {
+        mockMvc.perform(post("/api/ideas")
+                        .with(user("alice@example.com").roles("USER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validIdeaJson("   Hi   ", "Technology")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Idea title must be between 5 and 150 characters."));
+    }
+
+    @Test
+    void unexpectedServerExceptionReturnsSafePredictableJsonError() throws Exception {
+        when(ideaRepository.findById(9999L)).thenThrow(new RuntimeException("Simulated database outage"));
+
+        MvcResult result = mockMvc.perform(get("/api/ideas/9999"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.message").value("An unexpected server error occurred. Please try again later."))
+                .andReturn();
+
+        assertThat(result.getResponse().getContentAsString()).doesNotContain("Simulated database outage");
+    }
+
+    @Test
     void ownerCannotDeleteIdeaThatHasModerationHistory() throws Exception {
         mockMvc.perform(post("/api/ideas")
                         .with(user("alice@example.com").roles("USER"))

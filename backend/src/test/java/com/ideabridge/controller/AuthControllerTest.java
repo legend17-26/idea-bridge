@@ -292,6 +292,25 @@ class AuthControllerTest {
     }
 
     @Test
+    void registerRejectsWhitespacePaddedShortFullName() throws Exception {
+        String paddedShortName = """
+                {
+                  "fullName": "  A  ",
+                  "email": "padded@example.com",
+                  "password": "Password123!",
+                  "confirmPassword": "Password123!"
+                }
+                """;
+
+        mockMvc.perform(post("/api/auth/register")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(paddedShortName))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Full name must be between 2 and 100 characters."));
+    }
+
+    @Test
     void stateChangingAuthEndpointsRequireCsrfToken() throws Exception {
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)

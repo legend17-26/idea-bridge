@@ -38,6 +38,9 @@ public class AuthService {
     @Transactional
     public UserResponse register(RegisterRequest request) {
         String normalizedFullName = request.fullName().trim();
+        if (normalizedFullName.length() < 2 || normalizedFullName.length() > 100) {
+            throw new IllegalArgumentException("Full name must be between 2 and 100 characters.");
+        }
         String normalizedEmail = normalizeEmail(request.email());
 
         if (!request.password().equals(request.confirmPassword())) {
