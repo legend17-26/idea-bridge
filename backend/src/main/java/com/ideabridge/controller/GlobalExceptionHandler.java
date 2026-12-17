@@ -14,6 +14,7 @@ import com.ideabridge.service.PasswordMismatchException;
 import com.ideabridge.service.ResourceNotFoundException;
 import com.ideabridge.service.SelfEvaluationException;
 import com.ideabridge.service.SelfRatingException;
+import com.ideabridge.service.StarRatingsUnavailableException;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -70,6 +71,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(SelfRatingException.class)
     public ResponseEntity<ErrorResponse> handleSelfRating(SelfRatingException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(ErrorResponse.of(ex.getMessage()));
+    }
+
+    @ExceptionHandler(StarRatingsUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handleStarRatingsUnavailable(StarRatingsUnavailableException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(ErrorResponse.of(ex.getMessage()));
     }
 

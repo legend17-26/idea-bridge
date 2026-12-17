@@ -1056,7 +1056,8 @@ body.has-hero-header .site-header:not(.is-over-light):not(.has-mobile-open) .nav
   align-items: center;
   min-height: clamp(34rem, 84svh, 54rem);
   padding-block: 4rem 4.25rem;
-  background-color: #211e1b;
+  background-color: #466155;
+  background-image: linear-gradient(135deg, #354e43 0%, #4b675a 52%, #63796d 100%);
   overflow: hidden;
   isolation: isolate;
   contain: layout paint style;
@@ -1096,9 +1097,9 @@ body.has-hero-header .hero {
   pointer-events: none;
   background: linear-gradient(
     180deg,
-    rgba(20, 18, 16, 0.28) 0%,
-    rgba(20, 18, 16, 0.44) 40%,
-    rgba(20, 18, 16, 0.62) 100%
+    rgba(24, 34, 29, 0.20) 0%,
+    rgba(24, 34, 29, 0.34) 45%,
+    rgba(24, 34, 29, 0.50) 100%
   );
 }
 
@@ -3779,18 +3780,18 @@ body.auth-body {
 .card-star-rating {
   display: flex;
   flex-direction: column;
-  gap: 0.42rem;
-  padding: 0.65rem 0.8rem;
+  gap: 0.32rem;
+  padding: 0.58rem 0.78rem;
   border-radius: 12px;
   background: rgba(248, 246, 241, 0.82);
   border: 1px solid rgba(44, 74, 62, 0.09);
 }
 
-.card-star-header {
+.card-star-single-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.6rem;
   flex-wrap: wrap;
 }
 

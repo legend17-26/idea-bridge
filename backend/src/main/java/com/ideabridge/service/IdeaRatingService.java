@@ -13,7 +13,10 @@ import com.ideabridge.repository.IdeaRepository;
 import com.ideabridge.repository.UserRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -145,12 +148,30 @@ public class IdeaRatingService {
             throw new SelfRatingException("You cannot rate your own idea.");
         }
 
-        Optional<IdeaRating> existingOpt = ideaRatingRepository.findByIdeaIdAndUserId(ideaId, rater.getId());
+        Optional<IdeaRating> existingOpt;
+        try {
+            existingOpt = ideaRatingRepository.findByIdeaIdAndUserId(ideaId, rater.getId());
+        } catch (DataAccessException ex) {
+            log.warn("Star ratings table unavailable during lookup for ideaId={}; ensure V005__create_idea_ratings_table.sql is applied. Cause: {}", ideaId, ex.getMessage());
+            throw new StarRatingsUnavailableException(
+                    "Star ratings are temporarily unavailable until database migration V005 is applied."
+            );
+        }
+
         boolean updated;
         if (existingOpt.isPresent()) {
             IdeaRating existing = existingOpt.get();
             existing.setRating(ratingValue);
-            ideaRatingRepository.saveAndFlush(existing);
+            try {
+                ideaRatingRepository.saveAndFlush(existing);
+            } catch (DataIntegrityViolationException ex) {
+                throw ex;
+            } catch (DataAccessException ex) {
+                log.warn("Star ratings table unavailable during update for ideaId={}; ensure V005__create_idea_ratings_table.sql is applied. Cause: {}", ideaId, ex.getMessage());
+                throw new StarRatingsUnavailableException(
+                        "Star ratings are temporarily unavailable until database migration V005 is applied."
+                );
+            }
             updated = true;
         } else {
             try {
@@ -164,6 +185,11 @@ public class IdeaRatingService {
                 existing.setRating(ratingValue);
                 ideaRatingRepository.saveAndFlush(existing);
                 updated = true;
+            } catch (DataAccessException ex) {
+                log.warn("Star ratings table unavailable during insert for ideaId={}; ensure V005__create_idea_ratings_table.sql is applied. Cause: {}", ideaId, ex.getMessage());
+                throw new StarRatingsUnavailableException(
+                        "Star ratings are temporarily unavailable until database migration V005 is applied."
+                );
             }
         }
 
@@ -186,6 +212,31 @@ public class IdeaRatingService {
                 ratingCount,
                 updated
         );
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, Integer> getUserRatingsForIdeas(List<Long> ideaIds, String authenticatedEmail) {
+        Map<Long, Integer> result = new HashMap<>();
+        if (ideaRatingRepository == null || ideaIds == null || ideaIds.isEmpty()
+                || authenticatedEmail == null || authenticatedEmail.isBlank()) {
+            return result;
+        }
+        User currentUser = findAuthenticatedUser(authenticatedEmail);
+        if (currentUser.getRole() == Role.ADMIN) {
+            return result;
+        }
+        try {
+            List<IdeaRatingRepository.UserIdeaRatingProjection> entries =
+                    ideaRatingRepository.findUserRatingsForIdeas(ideaIds, currentUser.getId());
+            if (entries != null) {
+                for (IdeaRatingRepository.UserIdeaRatingProjection entry : entries) {
+                    result.put(entry.getIdeaId(), entry.getRating());
+                }
+            }
+        } catch (DataAccessException ex) {
+            log.warn("User star ratings lookup unavailable; ensure V005__create_idea_ratings_table.sql is applied. Cause: {}", ex.getMessage());
+        }
+        return result;
     }
 
     private Idea findVisibleIdea(Long ideaId) {

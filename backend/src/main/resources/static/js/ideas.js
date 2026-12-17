@@ -917,16 +917,16 @@
     function updateDetailStarUi(ideaId, summary) {
       const avgEl = document.getElementById('detail-star-avg');
       const countEl = document.getElementById('detail-star-count');
-      const displayEl = document.getElementById('detail-star-display');
       const controlsEl = document.getElementById('detail-star-controls');
       const feedbackEl = document.getElementById('detail-star-feedback');
 
       const formattedAvg = formatStarAverage(summary.averageRating);
       avgEl.textContent = formattedAvg ? formattedAvg + ' / 5.0' : '—';
       countEl.textContent = formatRatingCountLabel(summary.ratingCount);
-      renderAverageStarIcons(displayEl, summary.averageRating);
 
-      if (summary.reason === 'UNAUTHENTICATED') {
+      if (summary.reason === 'RATINGS_UNAVAILABLE') {
+        feedbackEl.textContent = 'Star ratings are temporarily unavailable until database migration V005 is applied.';
+      } else if (summary.reason === 'UNAUTHENTICATED') {
         feedbackEl.textContent = 'Log in to rate this idea from 1 to 5 stars.';
       } else if (summary.reason === 'ADMIN_MONITORING_ONLY') {
         feedbackEl.textContent = 'Administrator accounts are monitoring-only and cannot rate ideas.';
@@ -953,7 +953,6 @@
             const newAvg = formatStarAverage(summary.averageRating);
             avgEl.textContent = newAvg ? newAvg + ' / 5.0' : '—';
             countEl.textContent = formatRatingCountLabel(summary.ratingCount);
-            renderAverageStarIcons(displayEl, summary.averageRating);
             renderInteractiveStarGroup(controlsEl, {
               userRating: summary.userRating,
               canRate: true,
@@ -970,49 +969,55 @@
         }
       }
 
+      const displayRating = summary.canRate
+        ? (summary.userRating || 0)
+        : (summary.averageRating !== null && summary.averageRating !== undefined
+            ? Math.round(Number(summary.averageRating))
+            : 0);
+
       renderInteractiveStarGroup(controlsEl, {
-        userRating: summary.userRating,
+        userRating: displayRating,
         canRate: summary.canRate,
         onSelect: handleDetailStarSelect,
       });
     }
 
-    function createCardStarRatingBlock(idea) {
+    function formatCardStarSummaryText(averageRating, ratingCount) {
+      const formattedAvg = formatStarAverage(averageRating);
+      return formattedAvg
+        ? formattedAvg + ' ★ (' + formatRatingCountLabel(ratingCount) + ')'
+        : 'No star ratings yet';
+    }
+
+    function createCardStarRatingBlock(idea, userRatingsMap) {
       const block = document.createElement('div');
       block.className = 'card-star-rating';
 
-      const headerRow = document.createElement('div');
-      headerRow.className = 'card-star-header';
+      const singleRow = document.createElement('div');
+      singleRow.className = 'card-star-single-row';
 
-      const starsVisual = document.createElement('span');
-      starsVisual.className = 'card-star-icons';
-      starsVisual.setAttribute('aria-hidden', 'true');
-      renderAverageStarIcons(starsVisual, idea.averageStarRating);
+      const controls = document.createElement('div');
+      controls.className = 'star-rating-interactive star-rating-compact';
+      controls.setAttribute('role', 'radiogroup');
+      controls.setAttribute('aria-label', 'Rate ' + idea.title + ' from 1 to 5 stars');
 
       const meta = document.createElement('span');
       meta.className = 'card-star-meta';
-      const formattedAvg = formatStarAverage(idea.averageStarRating);
-      meta.textContent = formattedAvg
-        ? formattedAvg + ' (' + formatRatingCountLabel(idea.starRatingCount) + ')'
-        : 'No star ratings yet';
+      meta.textContent = formatCardStarSummaryText(idea.averageStarRating, idea.starRatingCount);
 
-      headerRow.appendChild(starsVisual);
-      headerRow.appendChild(meta);
-      block.appendChild(headerRow);
+      singleRow.appendChild(controls);
+      singleRow.appendChild(meta);
+      block.appendChild(singleRow);
 
-      // Interactive 5-star controls directly on eligible cards for authenticated non-ADMIN users
       const isRegularUser = Boolean(currentUser && currentUser.role !== 'ADMIN');
-      if (isRegularUser) {
-        const controls = document.createElement('div');
-        controls.className = 'star-rating-interactive star-rating-compact';
-        controls.setAttribute('role', 'radiogroup');
-        controls.setAttribute('aria-label', 'Rate ' + idea.title + ' from 1 to 5 stars');
+      let cardUserRating = isRegularUser && userRatingsMap && userRatingsMap[idea.id]
+        ? Number(userRatingsMap[idea.id])
+        : 0;
 
+      if (isRegularUser) {
         const statusLine = document.createElement('span');
         statusLine.className = 'card-star-status';
         statusLine.setAttribute('aria-live', 'polite');
-
-        let cardUserRating = 0;
 
         function bindControls() {
           renderInteractiveStarGroup(controls, {
@@ -1025,16 +1030,14 @@
                 const res = await submitStarRatingRequest(idea.id, starValue, cardUserRating > 0);
                 if (res.ok) {
                   cardUserRating = res.data.userRating;
-                  const updatedAvg = formatStarAverage(res.data.averageRating);
-                  renderAverageStarIcons(starsVisual, res.data.averageRating);
-                  meta.textContent = updatedAvg
-                    ? updatedAvg + ' (' + formatRatingCountLabel(res.data.ratingCount) + ')'
-                    : 'No star ratings yet';
-                  statusLine.textContent = res.data.updated ? 'Updated to ' + cardUserRating + '★' : 'Rated ' + cardUserRating + '★';
+                  meta.textContent = formatCardStarSummaryText(res.data.averageRating, res.data.ratingCount);
+                  statusLine.textContent = res.data.updated
+                    ? 'Updated to ' + cardUserRating + '★'
+                    : 'Rated ' + cardUserRating + '★';
                   statusLine.className = 'card-star-status is-success';
                   bindControls();
                 } else {
-                  statusLine.textContent = res.data.message || 'Unable to rate.';
+                  statusLine.textContent = res.data.message || 'Unable to save rating.';
                   statusLine.className = 'card-star-status is-error';
                 }
               } catch (_) {
@@ -1046,14 +1049,22 @@
         }
 
         bindControls();
-        block.appendChild(controls);
         block.appendChild(statusLine);
+      } else {
+        const avgRounded = idea.averageStarRating !== null && idea.averageStarRating !== undefined
+          ? Math.round(Number(idea.averageStarRating))
+          : 0;
+        renderInteractiveStarGroup(controls, {
+          userRating: avgRounded,
+          canRate: false,
+          onSelect: function () {},
+        });
       }
 
       return block;
     }
 
-    function createPublicIdeaCard(idea) {
+    function createPublicIdeaCard(idea, userRatingsMap) {
       const card = document.createElement('article');
       card.className = 'idea-card';
 
@@ -1162,8 +1173,23 @@
           return;
         }
 
+        let userRatingsMap = {};
+        if (currentUser && currentUser.role !== 'ADMIN') {
+          try {
+            const idsParam = items.map(function (i) { return i.id; }).join(',');
+            const myRatingsRes = await fetch('/api/ideas/ratings/my?ideaIds=' + encodeURIComponent(idsParam), {
+              credentials: 'same-origin',
+            });
+            if (myRatingsRes.ok) {
+              userRatingsMap = await myRatingsRes.json();
+            }
+          } catch (_) {
+            userRatingsMap = {};
+          }
+        }
+
         items.forEach(function (idea) {
-          gridEl.appendChild(createPublicIdeaCard(idea));
+          gridEl.appendChild(createPublicIdeaCard(idea, userRatingsMap));
         });
         gridEl.hidden = false;
         if (window.IdeaBridgeAnimations && typeof window.IdeaBridgeAnimations.animateIdeaCards === 'function') {

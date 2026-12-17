@@ -35,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.InvalidDataAccessResourceUsageException;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -325,5 +326,48 @@ class IdeaRatingControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.canEvaluate").value(false))
                 .andExpect(jsonPath("$.reason").value("ADMIN_MONITORING_ONLY"));
+    }
+
+    @Test
+    void returns503WithClearMessageWhenV005TableIsMissing() throws Exception {
+        when(ideaRatingRepository.findByIdeaIdAndUserId(201L, 102L))
+                .thenThrow(new InvalidDataAccessResourceUsageException("Table 'railway.idea_ratings' doesn't exist"));
+
+        mockMvc.perform(post("/api/ideas/201/ratings")
+                        .with(user("alice@example.com").roles("USER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rating\":5}"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message")
+                        .value("Star ratings are temporarily unavailable until database migration V005 is applied."));
+    }
+
+    @Test
+    void myRatingsBatchEndpointRespectsRolesAndReturnsOnlyCallerRatings() throws Exception {
+        when(ideaRatingRepository.findUserRatingsForIdeas(List.of(201L), 102L))
+                .thenReturn(List.of(new IdeaRatingRepository.UserIdeaRatingProjection() {
+                    @Override
+                    public Long getIdeaId() {
+                        return 201L;
+                    }
+
+                    @Override
+                    public Integer getRating() {
+                        return 4;
+                    }
+                }));
+
+        mockMvc.perform(get("/api/ideas/ratings/my").param("ideaIds", "201")
+                        .with(user("alice@example.com").roles("USER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.201").value(4));
+
+        mockMvc.perform(get("/api/ideas/ratings/my").param("ideaIds", "201"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/ideas/ratings/my").param("ideaIds", "201")
+                        .with(user("admin@example.com").roles("ADMIN")))
+                .andExpect(status().isForbidden());
     }
 }

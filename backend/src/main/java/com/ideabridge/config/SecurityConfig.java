@@ -141,6 +141,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/ideas/my",
+                                "/api/ideas/ratings/my",
                                 "/api/ideas/*/evaluations/feedback"
                         ).hasRole("USER")
                         .requestMatchers(

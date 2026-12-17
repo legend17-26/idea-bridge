@@ -37,11 +37,30 @@ public interface IdeaRatingRepository extends JpaRepository<IdeaRating, Long> {
             """)
     List<IdeaRatingAggregate> findAggregatesByIdeaIds(@Param("ideaIds") List<Long> ideaIds);
 
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @Query("""
+            SELECT r.idea.id AS ideaId,
+                   r.rating AS rating
+            FROM IdeaRating r
+            WHERE r.idea.id IN :ideaIds
+              AND r.user.id = :userId
+            """)
+    List<UserIdeaRatingProjection> findUserRatingsForIdeas(
+            @Param("ideaIds") List<Long> ideaIds,
+            @Param("userId") Long userId
+    );
+
     interface IdeaRatingAggregate {
         Long getIdeaId();
 
         long getRatingCount();
 
         Double getAverageRating();
+    }
+
+    interface UserIdeaRatingProjection {
+        Long getIdeaId();
+
+        Integer getRating();
     }
 }
