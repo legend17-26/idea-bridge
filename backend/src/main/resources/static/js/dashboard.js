@@ -186,6 +186,9 @@
     document.querySelectorAll('[data-auth-only]').forEach(function (el) {
       el.hidden = !isAuthenticated;
     });
+    document.querySelectorAll('[data-user-only]').forEach(function (el) {
+      el.hidden = !(isAuthenticated && !isAdmin);
+    });
     document.querySelectorAll('[data-admin-only]').forEach(function (el) {
       el.hidden = !isAdmin;
     });
@@ -343,7 +346,7 @@
     try {
       const response = await fetch('/api/dashboard/me', { credentials: 'same-origin' });
       if (response.status === 401) {
-        window.location.href = 'login.html';
+        window.location.replace('login.html');
         return;
       }
 
@@ -359,6 +362,11 @@
 
       const profile = data.profile || {};
       const stats = data.stats || {};
+
+      if (profile.role === 'ADMIN') {
+        window.location.replace('admin-dashboard.html');
+        return;
+      }
 
       renderAuthNavigation(profile);
 

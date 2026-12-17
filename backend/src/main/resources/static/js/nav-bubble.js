@@ -6,10 +6,15 @@
     return;
   }
 
-  const STORAGE_KEY = 'ideabridge_nav_bubble_prev';
-  const MAX_HANDOFF_MS = 3500;
   const STRETCH_DURATION_MS = 500;
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* Clear any stale legacy handoff key so cross-page hops never visually bounce through another link */
+  try {
+    window.sessionStorage.removeItem('ideabridge_nav_bubble_prev');
+  } catch (_) {
+    // Ignore storage access errors in restricted browsing modes.
+  }
 
   /* Inject one shared liquid-glass bubble indicator behind all nav links */
   const bubble = document.createElement('span');
@@ -25,7 +30,6 @@
 
   let currentActiveLink = null;
   let hasInitialized = false;
-  let pendingFromKey = readPendingHandoff();
   let stretchTimerId = null;
   let rafId = null;
   let resizeRafId = null;
@@ -60,42 +64,6 @@
     return link.offsetWidth > 0 && link.offsetHeight > 0;
   }
 
-  function readPendingHandoff() {
-    try {
-      const raw = window.sessionStorage.getItem(STORAGE_KEY);
-      if (!raw) {
-        return null;
-      }
-      window.sessionStorage.removeItem(STORAGE_KEY);
-      const parsed = JSON.parse(raw);
-      if (
-        parsed &&
-        typeof parsed.fromKey === 'string' &&
-        typeof parsed.timestamp === 'number' &&
-        Date.now() - parsed.timestamp <= MAX_HANDOFF_MS
-      ) {
-        return parsed.fromKey;
-      }
-    } catch (_) {
-      // Ignore storage access errors in restricted browsing modes.
-    }
-    return null;
-  }
-
-  function savePendingHandoff(fromKey) {
-    if (!fromKey) {
-      return;
-    }
-    try {
-      window.sessionStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ fromKey: fromKey, timestamp: Date.now() })
-      );
-    } catch (_) {
-      // Ignore storage access errors.
-    }
-  }
-
   function getActiveNavLink() {
     const active = navList.querySelector('.nav-link.is-active');
     if (active) {
@@ -106,19 +74,6 @@
     for (let i = 0; i < links.length; i += 1) {
       if (getLinkKey(links[i]) === currentPath) {
         links[i].classList.add('is-active');
-        return links[i];
-      }
-    }
-    return null;
-  }
-
-  function findLinkByKey(key) {
-    if (!key) {
-      return null;
-    }
-    const links = navList.querySelectorAll('.nav-link');
-    for (let i = 0; i < links.length; i += 1) {
-      if (getLinkKey(links[i]) === key && isLinkVisible(links[i])) {
         return links[i];
       }
     }
@@ -159,7 +114,6 @@
       return;
     }
     cancelPendingStretch();
-    // Flush layout once to restart the droplet stretch cleanly if mid-flight.
     void bubbleBody.offsetWidth;
     bubbleBody.classList.add(
       'is-stretching',
@@ -238,17 +192,8 @@
       if (!hasInitialized) {
         hasInitialized = true;
         currentActiveLink = activeLink;
-
-        const fromLink =
-          pendingFromKey && pendingFromKey !== activeKey ? findLinkByKey(pendingFromKey) : null;
-        pendingFromKey = null;
-
-        if (fromLink && !prefersReducedMotion.matches) {
-          positionBubble(activeLink, { animate: true, fromLink: fromLink });
-        } else {
-          positionBubble(activeLink, { animate: false });
-        }
-
+        /* Always snap cleanly onto the current page's active link without cross-page bounce */
+        positionBubble(activeLink, { animate: false });
         const m = measureLink(activeLink);
         bubble.dataset.lastX = String(m.x);
         syncMobileActiveState(activeKey);
@@ -287,39 +232,28 @@
     });
   }
 
-  /* Handle Link Clicks for Both Same-Page and Cross-Page Smooth Liquid Glide */
+  /* Smooth liquid glide ONLY for same-page anchor links; cross-page links navigate directly */
   navList.querySelectorAll('.nav-link').forEach(function (link) {
     link.addEventListener('click', function (event) {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
         return;
       }
       const href = (link.getAttribute('href') || '').trim();
-      const clickedKey = getLinkKey(link);
-      const activeKey = getLinkKey(currentActiveLink || getActiveNavLink());
-
-      if (href.startsWith('#')) {
-        /* Same-page anchor: immediately move liquid bubble toward clicked item */
-        if (link !== currentActiveLink) {
-          const prev = currentActiveLink;
-          navList.querySelectorAll('.nav-link.is-active').forEach(function (el) {
-            el.classList.remove('is-active');
-          });
-          link.classList.add('is-active');
-          currentActiveLink = link;
-          positionBubble(link, { animate: true, fromLink: prev });
-          const m = measureLink(link);
-          bubble.dataset.lastX = String(m.x);
-          syncMobileActiveState(clickedKey);
-        }
+      if (!href.startsWith('#')) {
         return;
       }
-
-      /* Cross-page navigation: persist origin link for arrival glide + start subtle pull */
-      if (clickedKey && activeKey && clickedKey !== activeKey) {
-        savePendingHandoff(activeKey);
-        if (!prefersReducedMotion.matches && isLinkVisible(link)) {
-          positionBubble(link, { animate: true, fromLink: currentActiveLink });
-        }
+      const clickedKey = getLinkKey(link);
+      if (link !== currentActiveLink) {
+        const prev = currentActiveLink;
+        navList.querySelectorAll('.nav-link.is-active').forEach(function (el) {
+          el.classList.remove('is-active');
+        });
+        link.classList.add('is-active');
+        currentActiveLink = link;
+        positionBubble(link, { animate: true, fromLink: prev });
+        const m = measureLink(link);
+        bubble.dataset.lastX = String(m.x);
+        syncMobileActiveState(clickedKey);
       }
     });
   });
@@ -343,7 +277,7 @@
     attributeFilter: ['hidden', 'class'],
   });
 
-  /* Re-align cleanly on viewport resize */
+  /* Re-align cleanly on viewport resize and BFCache Back/Forward restore */
   window.addEventListener(
     'resize',
     function () {
@@ -358,7 +292,11 @@
     { passive: true }
   );
 
-  /* Ensure accurate geometry once fonts & layout finish settling */
+  window.addEventListener('pageshow', function () {
+    hasInitialized = false;
+    syncBubble(false);
+  });
+
   window.addEventListener('load', function () {
     syncBubble(false);
   });

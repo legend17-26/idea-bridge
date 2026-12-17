@@ -20,7 +20,9 @@
   const mobileUserName = document.getElementById('mobile-user-name');
   const mobileLogoutBtn = document.getElementById('mobile-logout-btn');
   const authOnlyItems = document.querySelectorAll('[data-auth-only]');
+  const userOnlyItems = document.querySelectorAll('[data-user-only]');
   const adminOnlyItems = document.querySelectorAll('[data-admin-only]');
+  const hideForAdminItems = document.querySelectorAll('[data-hide-for-admin]');
 
   let currentUser = null;
 
@@ -311,8 +313,14 @@
     authOnlyItems.forEach(function (el) {
       el.hidden = !isAuthenticated;
     });
+    userOnlyItems.forEach(function (el) {
+      el.hidden = !(isAuthenticated && !isAdmin);
+    });
     adminOnlyItems.forEach(function (el) {
       el.hidden = !isAdmin;
+    });
+    hideForAdminItems.forEach(function (el) {
+      el.hidden = isAdmin;
     });
 
     if (navGuestActions && navUserActions && navUserName) {
@@ -574,6 +582,8 @@
         const status = await statusRes.json();
         if (status.canEvaluate) {
           evalForm.hidden = false;
+        } else if (status.reason === 'ADMIN_MONITORING_ONLY') {
+          showStatusNotice('Administrator accounts are monitoring-only and cannot submit evaluations.', false);
         } else if (status.reason === 'OWN_IDEA') {
           showStatusNotice('You submitted this idea. Self-evaluation is not allowed.', false);
         } else if (status.reason === 'ALREADY_EVALUATED') {
@@ -611,6 +621,7 @@
         document.getElementById('detail-solution').textContent = idea.proposedSolution;
         document.getElementById('detail-impact').textContent = idea.expectedImpact;
         openAccessibleModal(detailModal, detailClose);
+        loadDetailStarRatingPanel(idea.id);
         loadEvaluationPanel(idea.id);
       } catch (err) {
         showAlert(errorEl, 'error', err.message || 'Unable to load idea details.');
@@ -739,6 +750,309 @@
       }
     });
 
+    /* -------- Independent Anonymous 1-5 Star Rating Helpers -------- */
+    function formatStarAverage(avg) {
+      if (avg === null || avg === undefined || Number.isNaN(Number(avg))) {
+        return null;
+      }
+      return Number(avg).toFixed(1);
+    }
+
+    function buildStarSvg(filled) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('width', '18');
+      svg.setAttribute('height', '18');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.classList.add('star-svg', filled ? 'is-filled' : 'is-empty');
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute(
+        'd',
+        'M12 2.5l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.4l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.5z'
+      );
+      svg.appendChild(path);
+      return svg;
+    }
+
+    function renderAverageStarIcons(container, averageRating) {
+      if (!container) {
+        return;
+      }
+      container.textContent = '';
+      const rounded = averageRating !== null && averageRating !== undefined ? Math.round(Number(averageRating)) : 0;
+      for (let i = 1; i <= 5; i += 1) {
+        container.appendChild(buildStarSvg(i <= rounded));
+      }
+    }
+
+    function formatRatingCountLabel(count) {
+      if (!count || count <= 0) {
+        return 'No ratings yet';
+      }
+      return count === 1 ? '1 rating' : count + ' ratings';
+    }
+
+    async function submitStarRatingRequest(ideaId, ratingValue, isUpdate) {
+      const csrfToken = await ensureCsrfToken();
+      const headers = { 'Content-Type': 'application/json' };
+      if (csrfToken) {
+        headers['X-XSRF-TOKEN'] = csrfToken;
+      }
+      const response = await fetch('/api/ideas/' + encodeURIComponent(ideaId) + '/ratings', {
+        method: isUpdate ? 'PUT' : 'POST',
+        credentials: 'same-origin',
+        headers: headers,
+        body: JSON.stringify({ rating: ratingValue }),
+      });
+      const data = await response.json().catch(function () {
+        return {};
+      });
+      return { ok: response.ok, status: response.status, data: data };
+    }
+
+    function renderInteractiveStarGroup(container, options) {
+      container.textContent = '';
+      const currentSelected = options.userRating || 0;
+      const canRate = Boolean(options.canRate);
+      const buttons = [];
+
+      function paintStars(hoverValue) {
+        const activeVal = hoverValue > 0 ? hoverValue : currentSelected;
+        buttons.forEach(function (btn, idx) {
+          const starVal = idx + 1;
+          btn.classList.toggle('is-active', starVal <= activeVal);
+          btn.classList.toggle('is-hover', hoverValue > 0 && starVal <= hoverValue);
+        });
+      }
+
+      for (let star = 1; star <= 5; star += 1) {
+        (function (starValue) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'star-rate-btn';
+          btn.setAttribute('role', 'radio');
+          btn.setAttribute('aria-checked', String(currentSelected === starValue));
+          btn.setAttribute('aria-label', 'Rate ' + starValue + ' out of 5 stars');
+          btn.setAttribute('tabindex', (currentSelected === starValue || (currentSelected === 0 && starValue === 1)) ? '0' : '-1');
+          btn.disabled = !canRate;
+          btn.appendChild(buildStarSvg(starValue <= currentSelected));
+
+          if (canRate) {
+            btn.addEventListener('mouseenter', function () {
+              paintStars(starValue);
+            });
+            btn.addEventListener('focus', function () {
+              paintStars(starValue);
+            });
+            btn.addEventListener('click', function () {
+              btn.classList.add('is-pop');
+              window.setTimeout(function () {
+                btn.classList.remove('is-pop');
+              }, 260);
+              options.onSelect(starValue);
+            });
+            btn.addEventListener('keydown', function (event) {
+              let nextIdx = null;
+              if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
+                nextIdx = Math.min(4, starValue);
+              } else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
+                nextIdx = Math.max(0, starValue - 2);
+              } else if (event.key === 'Home') {
+                nextIdx = 0;
+              } else if (event.key === 'End') {
+                nextIdx = 4;
+              }
+              if (nextIdx !== null) {
+                event.preventDefault();
+                buttons.forEach(function (b, i) {
+                  b.setAttribute('tabindex', i === nextIdx ? '0' : '-1');
+                });
+                buttons[nextIdx].focus();
+              }
+            });
+          }
+
+          buttons.push(btn);
+          container.appendChild(btn);
+        })(star);
+      }
+
+      container.addEventListener('mouseleave', function () {
+        paintStars(0);
+      });
+      paintStars(0);
+    }
+
+    async function loadDetailStarRatingPanel(ideaId) {
+      const avgEl = document.getElementById('detail-star-avg');
+      const countEl = document.getElementById('detail-star-count');
+      const displayEl = document.getElementById('detail-star-display');
+      const controlsEl = document.getElementById('detail-star-controls');
+      const feedbackEl = document.getElementById('detail-star-feedback');
+      if (!avgEl || !countEl || !controlsEl || !feedbackEl) {
+        return;
+      }
+
+      avgEl.textContent = '—';
+      countEl.textContent = 'Loading ratings...';
+      feedbackEl.textContent = '';
+      feedbackEl.className = 'star-rating-feedback';
+      controlsEl.textContent = '';
+
+      try {
+        const res = await fetch('/api/ideas/' + encodeURIComponent(ideaId) + '/ratings', {
+          credentials: 'same-origin',
+        });
+        if (!res.ok) {
+          countEl.textContent = 'Unable to load ratings.';
+          return;
+        }
+        const summary = await res.json();
+        updateDetailStarUi(ideaId, summary);
+      } catch (_) {
+        countEl.textContent = 'Unable to load ratings.';
+      }
+    }
+
+    function updateDetailStarUi(ideaId, summary) {
+      const avgEl = document.getElementById('detail-star-avg');
+      const countEl = document.getElementById('detail-star-count');
+      const displayEl = document.getElementById('detail-star-display');
+      const controlsEl = document.getElementById('detail-star-controls');
+      const feedbackEl = document.getElementById('detail-star-feedback');
+
+      const formattedAvg = formatStarAverage(summary.averageRating);
+      avgEl.textContent = formattedAvg ? formattedAvg + ' / 5.0' : '—';
+      countEl.textContent = formatRatingCountLabel(summary.ratingCount);
+      renderAverageStarIcons(displayEl, summary.averageRating);
+
+      if (summary.reason === 'UNAUTHENTICATED') {
+        feedbackEl.textContent = 'Log in to rate this idea from 1 to 5 stars.';
+      } else if (summary.reason === 'ADMIN_MONITORING_ONLY') {
+        feedbackEl.textContent = 'Administrator accounts are monitoring-only and cannot rate ideas.';
+      } else if (summary.reason === 'SELF_RATING_NOT_ALLOWED') {
+        feedbackEl.textContent = 'You submitted this idea. Self-rating is not allowed.';
+      } else if (summary.userRating) {
+        feedbackEl.textContent = 'Your rating: ' + summary.userRating + ' / 5 stars. Click any star to update.';
+      } else {
+        feedbackEl.textContent = 'Select a star (1–5) to submit your anonymous rating.';
+      }
+
+      async function handleDetailStarSelect(starValue) {
+        feedbackEl.textContent = 'Saving your rating...';
+        feedbackEl.className = 'star-rating-feedback';
+        try {
+          const result = await submitStarRatingRequest(ideaId, starValue, Boolean(summary.userRating));
+          if (result.ok) {
+            feedbackEl.textContent = result.data.message || 'Your anonymous star rating has been saved.';
+            feedbackEl.className = 'star-rating-feedback is-success';
+            summary.userRating = result.data.userRating;
+            summary.averageRating = result.data.averageRating;
+            summary.ratingCount = result.data.ratingCount;
+            summary.reason = 'CAN_UPDATE';
+            const newAvg = formatStarAverage(summary.averageRating);
+            avgEl.textContent = newAvg ? newAvg + ' / 5.0' : '—';
+            countEl.textContent = formatRatingCountLabel(summary.ratingCount);
+            renderAverageStarIcons(displayEl, summary.averageRating);
+            renderInteractiveStarGroup(controlsEl, {
+              userRating: summary.userRating,
+              canRate: true,
+              onSelect: handleDetailStarSelect,
+            });
+            loadIdeas();
+          } else {
+            feedbackEl.textContent = result.data.message || 'Unable to save rating right now.';
+            feedbackEl.className = 'star-rating-feedback is-error';
+          }
+        } catch (_) {
+          feedbackEl.textContent = 'Unable to reach the server. Please try again.';
+          feedbackEl.className = 'star-rating-feedback is-error';
+        }
+      }
+
+      renderInteractiveStarGroup(controlsEl, {
+        userRating: summary.userRating,
+        canRate: summary.canRate,
+        onSelect: handleDetailStarSelect,
+      });
+    }
+
+    function createCardStarRatingBlock(idea) {
+      const block = document.createElement('div');
+      block.className = 'card-star-rating';
+
+      const headerRow = document.createElement('div');
+      headerRow.className = 'card-star-header';
+
+      const starsVisual = document.createElement('span');
+      starsVisual.className = 'card-star-icons';
+      starsVisual.setAttribute('aria-hidden', 'true');
+      renderAverageStarIcons(starsVisual, idea.averageStarRating);
+
+      const meta = document.createElement('span');
+      meta.className = 'card-star-meta';
+      const formattedAvg = formatStarAverage(idea.averageStarRating);
+      meta.textContent = formattedAvg
+        ? formattedAvg + ' (' + formatRatingCountLabel(idea.starRatingCount) + ')'
+        : 'No star ratings yet';
+
+      headerRow.appendChild(starsVisual);
+      headerRow.appendChild(meta);
+      block.appendChild(headerRow);
+
+      // Interactive 5-star controls directly on eligible cards for authenticated non-ADMIN users
+      const isRegularUser = Boolean(currentUser && currentUser.role !== 'ADMIN');
+      if (isRegularUser) {
+        const controls = document.createElement('div');
+        controls.className = 'star-rating-interactive star-rating-compact';
+        controls.setAttribute('role', 'radiogroup');
+        controls.setAttribute('aria-label', 'Rate ' + idea.title + ' from 1 to 5 stars');
+
+        const statusLine = document.createElement('span');
+        statusLine.className = 'card-star-status';
+        statusLine.setAttribute('aria-live', 'polite');
+
+        let cardUserRating = 0;
+
+        function bindControls() {
+          renderInteractiveStarGroup(controls, {
+            userRating: cardUserRating,
+            canRate: true,
+            onSelect: async function (starValue) {
+              statusLine.textContent = 'Saving...';
+              statusLine.className = 'card-star-status';
+              try {
+                const res = await submitStarRatingRequest(idea.id, starValue, cardUserRating > 0);
+                if (res.ok) {
+                  cardUserRating = res.data.userRating;
+                  const updatedAvg = formatStarAverage(res.data.averageRating);
+                  renderAverageStarIcons(starsVisual, res.data.averageRating);
+                  meta.textContent = updatedAvg
+                    ? updatedAvg + ' (' + formatRatingCountLabel(res.data.ratingCount) + ')'
+                    : 'No star ratings yet';
+                  statusLine.textContent = res.data.updated ? 'Updated to ' + cardUserRating + '★' : 'Rated ' + cardUserRating + '★';
+                  statusLine.className = 'card-star-status is-success';
+                  bindControls();
+                } else {
+                  statusLine.textContent = res.data.message || 'Unable to rate.';
+                  statusLine.className = 'card-star-status is-error';
+                }
+              } catch (_) {
+                statusLine.textContent = 'Network error.';
+                statusLine.className = 'card-star-status is-error';
+              }
+            },
+          });
+        }
+
+        bindControls();
+        block.appendChild(controls);
+        block.appendChild(statusLine);
+      }
+
+      return block;
+    }
+
     function createPublicIdeaCard(idea) {
       const card = document.createElement('article');
       card.className = 'idea-card';
@@ -765,6 +1079,8 @@
       summary.className = 'idea-summary';
       summary.textContent = idea.description;
 
+      const starBlock = createCardStarRatingBlock(idea);
+
       const scoreRow = document.createElement('div');
       scoreRow.className = 'idea-score-row';
       scoreRow.appendChild(createScoreSummaryBadge(idea));
@@ -779,7 +1095,7 @@
       const viewBtn = document.createElement('button');
       viewBtn.type = 'button';
       viewBtn.className = 'btn btn-outline btn-sm';
-      viewBtn.textContent = 'View & Evaluate';
+      viewBtn.textContent = currentUser && currentUser.role === 'ADMIN' ? 'Inspect Idea' : 'View & Evaluate';
       viewBtn.addEventListener('click', function () {
         openIdeaDetail(idea.id);
       });
@@ -790,6 +1106,7 @@
       card.appendChild(top);
       card.appendChild(title);
       card.appendChild(summary);
+      card.appendChild(starBlock);
       card.appendChild(scoreRow);
       card.appendChild(footer);
       return card;
@@ -849,6 +1166,9 @@
           gridEl.appendChild(createPublicIdeaCard(idea));
         });
         gridEl.hidden = false;
+        if (window.IdeaBridgeAnimations && typeof window.IdeaBridgeAnimations.animateIdeaCards === 'function') {
+          window.IdeaBridgeAnimations.animateIdeaCards('#explore-ideas-grid');
+        }
 
         if (state.totalPages > 1) {
           pageInfoEl.textContent = 'Page ' + (state.page + 1) + ' of ' + state.totalPages;
@@ -932,6 +1252,18 @@
 
     if (!user) {
       authRequiredEl.hidden = false;
+      return;
+    }
+
+    if (user.role === 'ADMIN') {
+      authRequiredEl.hidden = false;
+      authRequiredEl.innerHTML =
+        '<h2>Administrator Monitoring-Only Account</h2>' +
+        '<p>Administrator accounts oversee platform moderation and cannot submit ideas as ordinary users.</p>' +
+        '<div class="state-actions">' +
+        '<a href="admin-dashboard.html" class="btn btn-primary">Go to Admin Dashboard</a>' +
+        '<a href="explore.html" class="btn btn-outline">Monitor Ideas</a>' +
+        '</div>';
       return;
     }
 
@@ -1056,6 +1388,19 @@
     if (!user) {
       loadingEl.hidden = true;
       authRequiredEl.hidden = false;
+      return;
+    }
+
+    if (user.role === 'ADMIN') {
+      loadingEl.hidden = true;
+      authRequiredEl.hidden = false;
+      authRequiredEl.innerHTML =
+        '<h2>Administrator Monitoring-Only Account</h2>' +
+        '<p>Administrator accounts manage community moderation and do not maintain personal idea submissions.</p>' +
+        '<div class="state-actions">' +
+        '<a href="admin-dashboard.html" class="btn btn-primary">Go to Admin Dashboard</a>' +
+        '<a href="explore.html" class="btn btn-outline">Monitor Ideas</a>' +
+        '</div>';
       return;
     }
 

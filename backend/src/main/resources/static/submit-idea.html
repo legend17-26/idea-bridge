@@ -9,6 +9,9 @@
   <link rel="stylesheet" href="css/style.css">
   <script src="js/ideas.js" defer></script>
   <script src="js/nav-bubble.js" defer></script>
+  <script src="js/vendor/gsap.min.js" defer></script>
+  <script src="js/vendor/ScrollTrigger.min.js" defer></script>
+  <script src="js/animations.js" defer></script>
 </head>
 <body data-page="submit">
   <a class="skip-link" href="#main-content">Skip to idea submission form</a>
@@ -16,6 +19,15 @@
   <header class="site-header is-scrolled" id="site-header">
     <div class="container nav-container">
       <a href="index.html" class="brand" aria-label="IdeaBridge Home">
+        <svg class="brand-logo-svg" viewBox="0 0 36 36" width="32" height="32" fill="none" aria-hidden="true">
+          <rect class="logo-bg" x="2" y="2" width="32" height="32" rx="9"/>
+          <path class="logo-deck" d="M6.5 23.5H29.5" stroke-width="1.8" stroke-linecap="round"/>
+          <path class="logo-arch" d="M8.5 23.5C11 14.5 25 14.5 27.5 23.5" stroke-width="2.1" stroke-linecap="round"/>
+          <path class="logo-cables" d="M12.5 23.5V18.4M18 23.5V16.6M23.5 23.5V18.4" stroke-width="1.5" stroke-linecap="round"/>
+          <circle class="logo-node-a" cx="8.5" cy="14.5" r="2.2"/>
+          <circle class="logo-node-b" cx="27.5" cy="14.5" r="2.2"/>
+          <path class="logo-span" d="M10.7 13.7C14.8 10.6 21.2 10.6 25.3 13.7" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="2 2.5"/>
+        </svg>
         <span class="brand-name">IdeaBridge</span>
       </a>
 
@@ -23,10 +35,10 @@
         <ul class="nav-links">
           <li><a href="index.html" class="nav-link">Home</a></li>
           <li><a href="explore.html" class="nav-link">Explore Ideas</a></li>
-          <li data-auth-only hidden><a href="dashboard.html" class="nav-link">Dashboard</a></li>
-          <li data-auth-only hidden><a href="submit-idea.html" class="nav-link is-active" aria-current="page">Submit Idea</a></li>
-          <li data-auth-only hidden><a href="my-ideas.html" class="nav-link">My Ideas</a></li>
-          <li data-admin-only hidden><a href="admin-dashboard.html" class="nav-link">Admin</a></li>
+          <li data-user-only hidden><a href="dashboard.html" class="nav-link">Dashboard</a></li>
+          <li data-user-only hidden><a href="submit-idea.html" class="nav-link is-active" aria-current="page">Submit Idea</a></li>
+          <li data-user-only hidden><a href="my-ideas.html" class="nav-link">My Ideas</a></li>
+          <li data-admin-only hidden><a href="admin-dashboard.html" class="nav-link">Admin Dashboard</a></li>
         </ul>
       </nav>
 
@@ -59,7 +71,7 @@
               <p class="profile-dropdown-role" id="nav-user-role"></p>
             </div>
             <div class="profile-dropdown-links">
-              <a href="dashboard.html" class="profile-dropdown-item">Dashboard</a>
+              <a href="dashboard.html" class="profile-dropdown-item" data-user-only hidden>Dashboard</a>
               <a href="admin-dashboard.html" class="profile-dropdown-item" data-admin-only hidden>Admin Dashboard</a>
             </div>
             <div class="profile-dropdown-footer">
@@ -82,9 +94,9 @@
           <ul class="mobile-nav-links">
             <li><a href="index.html" class="mobile-nav-link">Home</a></li>
             <li><a href="explore.html" class="mobile-nav-link">Explore Ideas</a></li>
-            <li data-auth-only hidden><a href="dashboard.html" class="mobile-nav-link">Dashboard</a></li>
-            <li data-auth-only hidden><a href="submit-idea.html" class="mobile-nav-link">Submit Idea</a></li>
-            <li data-auth-only hidden><a href="my-ideas.html" class="mobile-nav-link">My Ideas</a></li>
+            <li data-user-only hidden><a href="dashboard.html" class="mobile-nav-link">Dashboard</a></li>
+            <li data-user-only hidden><a href="submit-idea.html" class="mobile-nav-link">Submit Idea</a></li>
+            <li data-user-only hidden><a href="my-ideas.html" class="mobile-nav-link">My Ideas</a></li>
             <li data-admin-only hidden><a href="admin-dashboard.html" class="mobile-nav-link">Admin Dashboard</a></li>
           </ul>
         </nav>

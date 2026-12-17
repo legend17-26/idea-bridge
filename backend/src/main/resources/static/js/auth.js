@@ -166,8 +166,8 @@
             : 'Login successful. Redirecting to homepage...';
           showAlert('success', data.message || fallbackMsg);
           window.setTimeout(function () {
-            window.location.href = redirectTarget;
-          }, 500);
+            window.location.replace(redirectTarget);
+          }, 250);
           return;
         }
 

@@ -1,5 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <rect width="32" height="32" rx="7" fill="#1C1917"/>
-  <rect x="1" y="1" width="30" height="30" rx="6" fill="none" stroke="#2C4A3E" stroke-width="1.2"/>
-  <text x="16" y="21.5" text-anchor="middle" fill="#FAF8F4" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="700" letter-spacing="-0.6">IB</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36" fill="none">
+  <rect x="2" y="2" width="32" height="32" rx="9" fill="#0F172A"/>
+  <path d="M6.5 23.5H29.5" stroke="#E2E8F0" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M8.5 23.5C11 14.5 25 14.5 27.5 23.5" stroke="#38BDF8" stroke-width="2.1" stroke-linecap="round"/>
+  <path d="M12.5 23.5V18.4M18 23.5V16.6M23.5 23.5V18.4" stroke="#94A3B8" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="8.5" cy="14.5" r="2.2" fill="#38BDF8"/>
+  <circle cx="27.5" cy="14.5" r="2.2" fill="#818CF8"/>
+  <path d="M10.7 13.7C14.8 10.6 21.2 10.6 25.3 13.7" stroke="#F8FAFC" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="2 2.5"/>
 </svg>

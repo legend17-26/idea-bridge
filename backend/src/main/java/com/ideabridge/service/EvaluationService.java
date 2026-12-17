@@ -9,6 +9,7 @@ import com.ideabridge.dto.PagedOwnerFeedbackResponse;
 import com.ideabridge.entity.Evaluation;
 import com.ideabridge.entity.Idea;
 import com.ideabridge.entity.ModerationStatus;
+import com.ideabridge.entity.Role;
 import com.ideabridge.entity.User;
 import com.ideabridge.repository.EvaluationRepository;
 import com.ideabridge.repository.IdeaRepository;
@@ -75,6 +76,11 @@ public class EvaluationService {
             String authenticatedEmail
     ) {
         User evaluator = findAuthenticatedUser(authenticatedEmail);
+        if (evaluator.getRole() == Role.ADMIN) {
+            throw new IdeaAccessDeniedException(
+                    "Administrator accounts are monitoring-only and cannot submit evaluations."
+            );
+        }
         Idea idea = ideaRepository.findById(ideaId)
                 .orElseThrow(() -> new IdeaNotFoundException("Idea not found."));
         if (idea.getModerationStatus() != ModerationStatus.VISIBLE) {
@@ -145,6 +151,10 @@ public class EvaluationService {
                 .orElseThrow(() -> new IdeaNotFoundException("Idea not found."));
         if (idea.getModerationStatus() != ModerationStatus.VISIBLE) {
             throw new IdeaNotFoundException("Idea not found.");
+        }
+
+        if (currentUser.getRole() == Role.ADMIN) {
+            return new EvaluationEligibilityResponse(false, "ADMIN_MONITORING_ONLY");
         }
 
         if (idea.getUser() != null && idea.getUser().getId().equals(currentUser.getId())) {

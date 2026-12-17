@@ -345,6 +345,22 @@
     });
   }
 
+  /* Wire monitoring-only navbar links to admin tabs */
+  document.querySelectorAll('[data-admin-nav-tab]').forEach(function (navLink) {
+    navLink.addEventListener('click', function (event) {
+      event.preventDefault();
+      const targetTab = navLink.getAttribute('data-admin-nav-tab');
+      if (targetTab && panels[targetTab]) {
+        activateTab(targetTab, false);
+        setMobileMenuOpen(false);
+        const tabBar = document.querySelector('.admin-tabs');
+        if (tabBar) {
+          tabBar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    });
+  });
+
   function loadActiveTab() {
     if (state.activeTab === 'overview') {
       loadOverview();

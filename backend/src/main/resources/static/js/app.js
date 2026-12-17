@@ -353,8 +353,16 @@
       el.hidden = !isAuthenticated;
     });
 
+    document.querySelectorAll('[data-user-only]').forEach(function (el) {
+      el.hidden = !(isAuthenticated && !isAdmin);
+    });
+
     document.querySelectorAll('[data-admin-only]').forEach(function (el) {
       el.hidden = !isAdmin;
+    });
+
+    document.querySelectorAll('[data-hide-for-admin]').forEach(function (el) {
+      el.hidden = isAdmin;
     });
 
     if (navGuestActions && navUserActions && navUserName) {

@@ -7,8 +7,10 @@ import com.ideabridge.dto.UpdateIdeaRequest;
 import com.ideabridge.entity.Idea;
 import com.ideabridge.entity.ModerationStatus;
 import com.ideabridge.entity.ModerationTargetType;
+import com.ideabridge.entity.Role;
 import com.ideabridge.entity.User;
 import com.ideabridge.repository.EvaluationRepository;
+import com.ideabridge.repository.IdeaRatingRepository;
 import com.ideabridge.repository.IdeaRepository;
 import com.ideabridge.repository.ModerationLogRepository;
 import com.ideabridge.repository.UserRepository;
@@ -17,6 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -40,6 +43,7 @@ public class IdeaService {
     private final UserRepository userRepository;
     private final EvaluationRepository evaluationRepository;
     private final ModerationLogRepository moderationLogRepository;
+    private IdeaRatingRepository ideaRatingRepository;
 
     public IdeaService(
             IdeaRepository ideaRepository,
@@ -53,9 +57,15 @@ public class IdeaService {
         this.moderationLogRepository = moderationLogRepository;
     }
 
+    @Autowired(required = false)
+    public void setIdeaRatingRepository(IdeaRatingRepository ideaRatingRepository) {
+        this.ideaRatingRepository = ideaRatingRepository;
+    }
+
     @Transactional
     public IdeaResponse createIdea(CreateIdeaRequest request, String authenticatedEmail) {
         User owner = findAuthenticatedUser(authenticatedEmail);
+        requireNonAdminUser(owner);
         String canonicalCategory = IdeaCategory.normalizeAndValidate(request.category());
 
         String title = validateTrimmedLength(request.title(), "Idea title", 5, 150);
@@ -109,6 +119,7 @@ public class IdeaService {
     @Transactional(readOnly = true)
     public List<IdeaResponse> getMyIdeas(String authenticatedEmail) {
         User owner = findAuthenticatedUser(authenticatedEmail);
+        requireNonAdminUser(owner);
         List<Idea> ownedIdeas = ideaRepository.findByUserIdOrderByCreatedAtDesc(owner.getId());
         return mapWithAggregates(ownedIdeas);
     }
@@ -116,6 +127,7 @@ public class IdeaService {
     @Transactional
     public IdeaResponse updateIdea(Long id, UpdateIdeaRequest request, String authenticatedEmail) {
         User currentUser = findAuthenticatedUser(authenticatedEmail);
+        requireNonAdminUser(currentUser);
         Idea idea = ideaRepository.findById(id)
                 .orElseThrow(() -> new IdeaNotFoundException("Idea not found."));
 
@@ -141,6 +153,7 @@ public class IdeaService {
     @Transactional
     public void deleteIdea(Long id, String authenticatedEmail) {
         User currentUser = findAuthenticatedUser(authenticatedEmail);
+        requireNonAdminUser(currentUser);
         Idea idea = ideaRepository.findById(id)
                 .orElseThrow(() -> new IdeaNotFoundException("Idea not found."));
 
@@ -183,27 +196,61 @@ public class IdeaService {
             }
         }
 
+        Map<Long, IdeaRatingRepository.IdeaRatingAggregate> ratingByIdeaId = new HashMap<>();
+        if (ideaRatingRepository != null) {
+            List<IdeaRatingRepository.IdeaRatingAggregate> ratingAggregates =
+                    ideaRatingRepository.findAggregatesByIdeaIds(ideaIds);
+            if (ratingAggregates != null) {
+                for (IdeaRatingRepository.IdeaRatingAggregate agg : ratingAggregates) {
+                    ratingByIdeaId.put(agg.getIdeaId(), agg);
+                }
+            }
+        }
+
         return ideas.stream()
                 .map(idea -> {
                     EvaluationRepository.IdeaEvaluationAggregate agg = aggregateByIdeaId.get(idea.getId());
-                    if (agg == null || agg.getEvaluationCount() <= 0) {
-                        return IdeaResponse.from(idea);
-                    }
-                    BigDecimal avg = EvaluationService.roundAverage(agg.getAverageWeightedScore());
-                    return IdeaResponse.from(idea, avg, agg.getEvaluationCount());
+                    BigDecimal avgEval = (agg != null && agg.getEvaluationCount() > 0)
+                            ? EvaluationService.roundAverage(agg.getAverageWeightedScore())
+                            : null;
+                    long evalCount = agg != null ? agg.getEvaluationCount() : 0L;
+
+                    IdeaRatingRepository.IdeaRatingAggregate ratingAgg = ratingByIdeaId.get(idea.getId());
+                    BigDecimal avgStar = (ratingAgg != null && ratingAgg.getRatingCount() > 0)
+                            ? IdeaRatingService.roundStarAverage(ratingAgg.getAverageRating())
+                            : null;
+                    long starCount = ratingAgg != null ? ratingAgg.getRatingCount() : 0L;
+
+                    return IdeaResponse.from(idea, avgEval, evalCount, avgStar, starCount);
                 })
                 .toList();
     }
 
     private IdeaResponse mapSingleWithAggregate(Idea idea) {
-        return evaluationRepository.findAggregateByIdeaId(idea.getId())
-                .filter(agg -> agg.getEvaluationCount() > 0)
-                .map(agg -> IdeaResponse.from(
-                        idea,
-                        EvaluationService.roundAverage(agg.getAverageWeightedScore()),
-                        agg.getEvaluationCount()
-                ))
-                .orElseGet(() -> IdeaResponse.from(idea));
+        EvaluationRepository.IdeaEvaluationAggregate evalAgg =
+                evaluationRepository.findAggregateByIdeaId(idea.getId()).orElse(null);
+        BigDecimal avgEval = (evalAgg != null && evalAgg.getEvaluationCount() > 0)
+                ? EvaluationService.roundAverage(evalAgg.getAverageWeightedScore())
+                : null;
+        long evalCount = evalAgg != null ? evalAgg.getEvaluationCount() : 0L;
+
+        IdeaRatingRepository.IdeaRatingAggregate ratingAgg = ideaRatingRepository != null
+                ? ideaRatingRepository.findAggregateByIdeaId(idea.getId()).orElse(null)
+                : null;
+        BigDecimal avgStar = (ratingAgg != null && ratingAgg.getRatingCount() > 0)
+                ? IdeaRatingService.roundStarAverage(ratingAgg.getAverageRating())
+                : null;
+        long starCount = ratingAgg != null ? ratingAgg.getRatingCount() : 0L;
+
+        return IdeaResponse.from(idea, avgEval, evalCount, avgStar, starCount);
+    }
+
+    private void requireNonAdminUser(User user) {
+        if (user.getRole() == Role.ADMIN) {
+            throw new IdeaAccessDeniedException(
+                    "Administrator accounts are monitoring-only and cannot submit or manage personal ideas."
+            );
+        }
     }
 
     private User findAuthenticatedUser(String email) {

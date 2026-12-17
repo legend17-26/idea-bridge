@@ -135,15 +135,35 @@ public class SecurityConfig {
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/auth/me",
-                                "/api/ideas/my",
-                                "/api/ideas/*/evaluations/status",
-                                "/api/ideas/*/evaluations/feedback"
+                                "/api/ideas/*/evaluations/status"
                         ).authenticated()
+                        // User-only participation & submission endpoints (ADMIN is monitoring-only -> 403)
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/ideas/my",
+                                "/api/ideas/*/evaluations/feedback"
+                        ).hasRole("USER")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/ideas",
+                                "/api/ideas/*/evaluations",
+                                "/api/ideas/*/ratings"
+                        ).hasRole("USER")
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/ideas/*",
+                                "/api/ideas/*/ratings"
+                        ).hasRole("USER")
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/api/ideas/*"
+                        ).hasRole("USER")
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/ideas",
                                 "/api/ideas/*",
-                                "/api/ideas/*/evaluations"
+                                "/api/ideas/*/evaluations",
+                                "/api/ideas/*/ratings"
                         ).permitAll()
                         .anyRequest().authenticated()
                 );

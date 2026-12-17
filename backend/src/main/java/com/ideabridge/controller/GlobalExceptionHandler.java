@@ -13,6 +13,7 @@ import com.ideabridge.service.ModerationOperationForbiddenException;
 import com.ideabridge.service.PasswordMismatchException;
 import com.ideabridge.service.ResourceNotFoundException;
 import com.ideabridge.service.SelfEvaluationException;
+import com.ideabridge.service.SelfRatingException;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -62,6 +63,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(SelfEvaluationException.class)
     public ResponseEntity<ErrorResponse> handleSelfEvaluation(SelfEvaluationException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(ErrorResponse.of(ex.getMessage()));
+    }
+
+    @ExceptionHandler(SelfRatingException.class)
+    public ResponseEntity<ErrorResponse> handleSelfRating(SelfRatingException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(ErrorResponse.of(ex.getMessage()));
     }
