@@ -70,6 +70,7 @@
 
   /* Typography — 100% Local System UI Stack */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-brand: "Plus Jakarta Sans", "Segoe UI Variable Display", "SF Pro Display", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
 
   /* Radii */
   --radius-xs: 0.3rem;
@@ -96,7 +97,7 @@
 
   /* Layout & Motion */
   --container-max: 1160px;
-  --nav-height: 4.25rem;
+  --nav-height: 4.5rem;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --transition-fast: 190ms var(--ease-out);
   --transition-base: 230ms var(--ease-out);
@@ -388,9 +389,11 @@ body.has-hero-header .site-header:not(.is-over-light):not(.has-mobile-open) :foc
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-weight: 700;
-  font-size: 1.15rem;
-  letter-spacing: -0.025em;
+  font-family: var(--font-brand);
+  font-weight: 800;
+  font-size: clamp(1.22rem, 1.8vw, 1.42rem);
+  line-height: 1.1;
+  letter-spacing: -0.032em;
   color: var(--color-text-primary);
   white-space: nowrap;
   flex-shrink: 0;
@@ -420,10 +423,10 @@ body.has-hero-header .site-header:not(.is-over-light):not(.has-mobile-open) :foc
   z-index: 1;
   display: inline-flex;
   align-items: center;
-  padding: 0.42rem 0.78rem;
+  padding: 0.42rem 0.72rem;
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  font-size: 0.895rem;
+  font-size: calc(0.895rem + 2px);
   font-weight: 500;
   color: var(--color-text-secondary);
   white-space: nowrap;
@@ -806,10 +809,12 @@ body.has-hero-header .site-header:not(.is-over-light):not(.has-mobile-open) .nav
 }
 
 .mobile-nav-link {
-  display: block;
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
   padding: 0.65rem 0.85rem;
   border-radius: var(--radius-sm);
-  font-size: 0.9375rem;
+  font-size: calc(0.9375rem + 2px);
   font-weight: 600;
   color: var(--slate-700);
   transition: background-color var(--transition-fast), color var(--transition-fast);
@@ -1049,8 +1054,8 @@ body.has-hero-header .site-header:not(.is-over-light):not(.has-mobile-open) .nav
   position: relative;
   display: flex;
   align-items: center;
-  min-height: clamp(32rem, 78vh, 45rem);
-  padding-block: 5rem 5.5rem;
+  min-height: clamp(34rem, 84svh, 54rem);
+  padding-block: 4rem 4.25rem;
   background-color: #211e1b;
   overflow: hidden;
   isolation: isolate;
@@ -1059,7 +1064,7 @@ body.has-hero-header .site-header:not(.is-over-light):not(.has-mobile-open) .nav
 
 body.has-hero-header .hero {
   margin-top: 0;
-  padding-block: calc(var(--nav-height) + 4.5rem) 5.5rem;
+  padding-block: calc(var(--nav-height) + 3.5rem) 4.25rem;
 }
 
 .hero::before {
@@ -1069,7 +1074,7 @@ body.has-hero-header .hero {
   z-index: -2;
   background-image: url("hero-collaboration.jpg");
   background-size: cover;
-  background-position: center 44%;
+  background-position: center 42%;
   background-repeat: no-repeat;
   pointer-events: none;
   backface-visibility: hidden;
@@ -1156,12 +1161,13 @@ body.has-hero-header .hero {
    ========================================================================== */
 .eval-showcase {
   background-color: var(--color-bg);
+  padding-block: 2.5rem 3rem;
 }
 
 .eval-showcase-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 2.5rem;
+  gap: 2rem;
   align-items: center;
 }
 
@@ -1341,7 +1347,7 @@ body.has-hero-header .hero {
    Shared Sections & Headers
    ========================================================================== */
 .section {
-  padding-block: 4.5rem;
+  padding-block: 3rem;
 }
 
 .section-alt {
@@ -1352,7 +1358,7 @@ body.has-hero-header .hero {
 
 .section-header {
   max-width: 42rem;
-  margin-bottom: 2.5rem;
+  margin-bottom: 1.75rem;
 }
 
 .section-header-row {
@@ -1751,7 +1757,7 @@ body[data-page="my-ideas"] .idea-card:focus-within {
   background-color: rgba(255, 255, 255, 0.72);
   color: var(--color-text-secondary);
   border-top: 1px solid var(--glass-border);
-  padding-top: 3.25rem;
+  padding-top: 2.5rem;
 }
 
 .site-footer-compact {
@@ -1768,6 +1774,7 @@ body[data-page="my-ideas"] .idea-card:focus-within {
 
 .brand-footer {
   color: var(--color-text-primary);
+  font-size: 1.25rem;
 }
 
 .footer-description {
@@ -3355,13 +3362,17 @@ body[data-page="dashboard"] .empty-inline-state {
 }
 
 @media (min-width: 900px) {
+  .hero {
+    min-height: clamp(42rem, 92vh, 58rem);
+  }
+
   body.has-hero-header .hero {
-    padding-block: calc(var(--nav-height) + 6rem) 6.5rem;
+    padding-block: calc(var(--nav-height) + 5rem) 5.25rem;
   }
 
   .eval-showcase-grid {
     grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-    gap: 4rem;
+    gap: 3rem;
   }
 
   .steps-grid,
@@ -3396,6 +3407,18 @@ body[data-page="dashboard"] .empty-inline-state {
 }
 
 @media (min-width: 1024px) and (max-width: 1210px) {
+  .nav-container {
+    gap: 0.85rem;
+  }
+
+  .nav-links {
+    gap: 0.15rem;
+  }
+
+  .nav-link {
+    padding: 0.4rem 0.6rem;
+  }
+
   body[data-page="dashboard"] .kpi-label {
     min-height: 2.6em;
   }
@@ -3424,7 +3447,27 @@ body[data-page="dashboard"] .empty-inline-state {
 
 @media (max-width: 640px) {
   .section {
-    padding-block: 3rem;
+    padding-block: 2.15rem;
+  }
+
+  .eval-showcase {
+    padding-block: 1.85rem 2.25rem;
+  }
+
+  .section-header {
+    margin-bottom: 1.35rem;
+  }
+
+  .hero {
+    min-height: clamp(32rem, 78svh, 42rem);
+  }
+
+  body.has-hero-header .hero {
+    padding-block: calc(var(--nav-height) + 2.5rem) 3rem;
+  }
+
+  .hero-actions .btn {
+    min-height: 2.75rem;
   }
 
   body[data-page="explore"] .page-banner {
@@ -3504,8 +3547,30 @@ body[data-page="dashboard"] .empty-inline-state {
 }
 
 @media (max-width: 480px) {
+  .container {
+    width: min(100% - 1.5rem, var(--container-max));
+  }
+
   .nav-container {
     gap: 0.6rem;
+  }
+
+  .hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+    max-width: 20rem;
+    margin-inline: auto;
+  }
+
+  .hero-actions .btn {
+    width: 100%;
+  }
+
+  .preview-card-main,
+  .step-card,
+  .category-card,
+  .benefit-card {
+    padding: 1.25rem;
   }
 
   .auth-header-links {
