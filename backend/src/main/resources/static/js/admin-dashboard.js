@@ -16,7 +16,7 @@
 
   const globalAlert = document.getElementById('admin-global-alert');
   const refreshBtn = document.getElementById('admin-refresh-btn');
-  const tabButtons = document.querySelectorAll('[data-admin-tab]');
+  const navSectionLinks = document.querySelectorAll('[data-admin-nav-tab]');
   const panels = {
     overview: document.getElementById('panel-overview'),
     users: document.getElementById('panel-users'),
@@ -296,48 +296,28 @@
     mobileLogoutBtn.addEventListener('click', function () { handleLogout(mobileLogoutBtn); });
   }
 
-  /* ---------------- Tabs (WAI-ARIA Keyboard Pattern) ---------------- */
-  const tabButtonList = Array.from(tabButtons);
-
-  function activateTab(tabName, moveFocus) {
-    state.activeTab = tabName;
+  /* ---------------- Single-Level Navbar Section Switching ---------------- */
+  function activateSection(sectionName) {
+    const safeSection = panels[sectionName] ? sectionName : 'overview';
+    state.activeTab = safeSection;
     hideAlert(globalAlert);
-    tabButtonList.forEach(function (btn) {
-      const active = btn.getAttribute('data-admin-tab') === tabName;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-selected', String(active));
-      btn.setAttribute('tabindex', active ? '0' : '-1');
-      if (active && moveFocus) {
-        btn.focus();
+
+    navSectionLinks.forEach(function (link) {
+      const isMatch = link.getAttribute('data-admin-nav-tab') === safeSection;
+      link.classList.toggle('is-active', isMatch);
+      if (isMatch) {
+        link.setAttribute('aria-current', 'page');
+      } else {
+        link.removeAttribute('aria-current');
       }
     });
+
     Object.keys(panels).forEach(function (key) {
-      panels[key].hidden = key !== tabName;
+      panels[key].hidden = key !== safeSection;
     });
+
     loadActiveTab();
   }
-
-  tabButtonList.forEach(function (btn, index) {
-    btn.addEventListener('click', function () {
-      activateTab(btn.getAttribute('data-admin-tab'), false);
-    });
-    btn.addEventListener('keydown', function (event) {
-      let nextIndex = null;
-      if (event.key === 'ArrowRight') {
-        nextIndex = (index + 1) % tabButtonList.length;
-      } else if (event.key === 'ArrowLeft') {
-        nextIndex = (index - 1 + tabButtonList.length) % tabButtonList.length;
-      } else if (event.key === 'Home') {
-        nextIndex = 0;
-      } else if (event.key === 'End') {
-        nextIndex = tabButtonList.length - 1;
-      }
-      if (nextIndex !== null) {
-        event.preventDefault();
-        activateTab(tabButtonList[nextIndex].getAttribute('data-admin-tab'), true);
-      }
-    });
-  });
 
   if (refreshBtn) {
     refreshBtn.addEventListener('click', function () {
@@ -345,17 +325,23 @@
     });
   }
 
-  /* Wire monitoring-only navbar links to admin tabs */
-  document.querySelectorAll('[data-admin-nav-tab]').forEach(function (navLink) {
+  /* Wire main navbar & mobile navigation links directly to admin sections */
+  navSectionLinks.forEach(function (navLink) {
     navLink.addEventListener('click', function (event) {
       event.preventDefault();
       const targetTab = navLink.getAttribute('data-admin-nav-tab');
       if (targetTab && panels[targetTab]) {
-        activateTab(targetTab, false);
+        activateSection(targetTab);
         setMobileMenuOpen(false);
-        const tabBar = document.querySelector('.admin-tabs');
-        if (tabBar) {
-          tabBar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (window.history && typeof window.history.replaceState === 'function') {
+          const nextUrl = targetTab === 'overview' ? 'admin-dashboard.html' : '#panel-' + targetTab;
+          window.history.replaceState(null, '', nextUrl);
+        }
+        const sectionEl = document.querySelector('.admin-section');
+        if (sectionEl && targetTab !== 'overview') {
+          sectionEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         }
       }
     });
@@ -1568,7 +1554,8 @@
     } catch (_) {
       // Backend authorization still enforces ROLE_ADMIN on every /api/admin/** call.
     }
-    loadOverview();
+    const hashMatch = (window.location.hash || '').replace('#panel-', '');
+    activateSection(panels[hashMatch] ? hashMatch : 'overview');
   }
 
   initAdminDashboard();

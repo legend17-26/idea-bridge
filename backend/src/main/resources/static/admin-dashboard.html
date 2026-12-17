@@ -33,7 +33,7 @@
 
       <nav class="primary-nav" aria-label="Administrator Navigation">
         <ul class="nav-links">
-          <li><a href="admin-dashboard.html" class="nav-link is-active" aria-current="page">Admin Dashboard</a></li>
+          <li><a href="admin-dashboard.html" class="nav-link is-active" aria-current="page" data-admin-nav-tab="overview">Admin Dashboard</a></li>
           <li><a href="explore.html" class="nav-link">Explore Ideas</a></li>
           <li><a href="#panel-users" class="nav-link" data-admin-nav-tab="users">Users</a></li>
           <li><a href="#panel-ideas" class="nav-link" data-admin-nav-tab="ideas">Idea Moderation</a></li>
@@ -65,10 +65,6 @@
               <p class="profile-dropdown-email" id="nav-user-email"></p>
               <p class="profile-dropdown-role" id="nav-user-role">Administrator</p>
             </div>
-            <div class="profile-dropdown-links">
-              <a href="admin-dashboard.html" class="profile-dropdown-item">Admin Dashboard</a>
-              <a href="explore.html" class="profile-dropdown-item">Explore Ideas (Read-Only)</a>
-            </div>
             <div class="profile-dropdown-footer">
               <button type="button" class="profile-dropdown-item profile-dropdown-logout" id="desktop-logout-btn">Logout</button>
             </div>
@@ -87,11 +83,11 @@
       <div class="container mobile-nav-inner">
         <nav aria-label="Mobile Navigation">
           <ul class="mobile-nav-links">
-            <li><a href="admin-dashboard.html" class="mobile-nav-link is-active" aria-current="page">Admin Dashboard</a></li>
-            <li><a href="explore.html" class="mobile-nav-link">Explore Ideas (Read-Only)</a></li>
-            <li><a href="#panel-users" class="mobile-nav-link" data-admin-nav-tab="users">User Management</a></li>
+            <li><a href="admin-dashboard.html" class="mobile-nav-link is-active" aria-current="page" data-admin-nav-tab="overview">Admin Dashboard</a></li>
+            <li><a href="explore.html" class="mobile-nav-link">Explore Ideas</a></li>
+            <li><a href="#panel-users" class="mobile-nav-link" data-admin-nav-tab="users">Users</a></li>
             <li><a href="#panel-ideas" class="mobile-nav-link" data-admin-nav-tab="ideas">Idea Moderation</a></li>
-            <li><a href="#panel-evaluations" class="mobile-nav-link" data-admin-nav-tab="evaluations">Evaluation Moderation</a></li>
+            <li><a href="#panel-evaluations" class="mobile-nav-link" data-admin-nav-tab="evaluations">Evaluations</a></li>
             <li><a href="#panel-history" class="mobile-nav-link" data-admin-nav-tab="history">Audit Logs</a></li>
           </ul>
         </nav>
@@ -114,7 +110,6 @@
           </p>
         </div>
         <div class="dashboard-quick-links">
-          <a href="explore.html" class="btn btn-outline">Monitor Ideas</a>
           <button type="button" class="btn btn-primary" id="admin-refresh-btn">Refresh Data</button>
         </div>
       </div>
@@ -124,17 +119,8 @@
       <div class="container">
         <div id="admin-global-alert" class="form-alert" role="alert" aria-live="polite" hidden></div>
 
-        <!-- Section Navigation Tabs -->
-        <div class="admin-tabs" role="tablist" aria-label="Admin Dashboard Sections">
-          <button type="button" id="tab-overview" class="admin-tab is-active" role="tab" aria-selected="true" aria-controls="panel-overview" tabindex="0" data-admin-tab="overview">Overview</button>
-          <button type="button" id="tab-users" class="admin-tab" role="tab" aria-selected="false" aria-controls="panel-users" tabindex="-1" data-admin-tab="users">Users</button>
-          <button type="button" id="tab-ideas" class="admin-tab" role="tab" aria-selected="false" aria-controls="panel-ideas" tabindex="-1" data-admin-tab="ideas">Ideas</button>
-          <button type="button" id="tab-evaluations" class="admin-tab" role="tab" aria-selected="false" aria-controls="panel-evaluations" tabindex="-1" data-admin-tab="evaluations">Evaluations</button>
-          <button type="button" id="tab-history" class="admin-tab" role="tab" aria-selected="false" aria-controls="panel-history" tabindex="-1" data-admin-tab="history">Moderation History</button>
-        </div>
-
         <!-- 1. OVERVIEW PANEL -->
-        <section class="admin-panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+        <section class="admin-panel" id="panel-overview" aria-label="Platform Overview">
           <div id="overview-loading" class="state-card" role="status" aria-live="polite">
             <p class="state-title">Loading platform overview...</p>
             <p class="state-text">Aggregating user, idea, evaluation, and moderation metrics.</p>
@@ -221,7 +207,7 @@
         </section>
 
         <!-- 2. USERS PANEL -->
-        <section class="admin-panel" id="panel-users" role="tabpanel" aria-labelledby="tab-users" hidden>
+        <section class="admin-panel" id="panel-users" aria-label="User Management" hidden>
           <div class="admin-toolbar">
             <input type="search" id="users-search-input" class="form-input admin-search" placeholder="Search by full name or email..." aria-label="Search users">
             <select id="users-status-filter" class="form-input admin-select" aria-label="Filter by account status">
@@ -266,7 +252,7 @@
         </section>
 
         <!-- 3. IDEAS PANEL -->
-        <section class="admin-panel" id="panel-ideas" role="tabpanel" aria-labelledby="tab-ideas" hidden>
+        <section class="admin-panel" id="panel-ideas" aria-label="Idea Moderation" hidden>
           <div class="privacy-notice-banner" role="note">
             <strong>Submitter Anonymity Preserved:</strong> Ideas are reviewed strictly on content. Hiding an idea removes it from public discovery reversibly without deleting records.
           </div>
@@ -324,7 +310,7 @@
         </section>
 
         <!-- 4. EVALUATIONS PANEL (STRICTLY ANONYMOUS) -->
-        <section class="admin-panel" id="panel-evaluations" role="tabpanel" aria-labelledby="tab-evaluations" hidden>
+        <section class="admin-panel" id="panel-evaluations" aria-label="Evaluation Moderation" hidden>
           <div class="privacy-notice-banner" role="note">
             <strong>Anonymity Protection Active:</strong> Evaluator identities (names, emails, and user IDs) are permanently hidden in this review workspace.
           </div>
@@ -360,7 +346,7 @@
         </section>
 
         <!-- 5. MODERATION HISTORY PANEL -->
-        <section class="admin-panel" id="panel-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+        <section class="admin-panel" id="panel-history" aria-label="Audit Logs" hidden>
           <div class="privacy-notice-banner" role="note">
             <strong>Immutable Audit Log:</strong> Every moderation action and mandatory reason is permanently recorded in append-only history.
           </div>

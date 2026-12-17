@@ -20,6 +20,7 @@ import com.ideabridge.entity.ModerationTargetType;
 import com.ideabridge.entity.Role;
 import com.ideabridge.entity.User;
 import com.ideabridge.repository.EvaluationRepository;
+import com.ideabridge.repository.IdeaRatingRepository;
 import com.ideabridge.repository.IdeaRepository;
 import com.ideabridge.repository.ModerationLogRepository;
 import com.ideabridge.repository.UserRepository;
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.InvalidDataAccessResourceUsageException;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
@@ -63,6 +65,9 @@ class IdeaControllerTest {
 
     @MockitoBean
     private ModerationLogRepository moderationLogRepository;
+
+    @MockitoBean
+    private IdeaRatingRepository ideaRatingRepository;
 
     private Map<String, User> usersByEmail;
     private Map<Long, Idea> ideasById;
@@ -438,5 +443,67 @@ class IdeaControllerTest {
                         .value("This idea cannot be deleted because it has moderation history."));
 
         assertThat(ideasById.get(1L)).isNotNull();
+    }
+
+    @Test
+    void myIdeasReturnsOwnIdeasOnlyAndEmptyListWhenNoneSubmitted() throws Exception {
+        // User with no submitted ideas receives 200 OK and []
+        mockMvc.perform(get("/api/ideas/my").with(user("bob@example.com").roles("USER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        // Alice submits an idea
+        mockMvc.perform(post("/api/ideas")
+                        .with(user("alice@example.com").roles("USER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validIdeaJson("Alice Personal Idea", "Technology")))
+                .andExpect(status().isCreated());
+
+        // Alice sees her own idea
+        mockMvc.perform(get("/api/ideas/my").with(user("alice@example.com").roles("USER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].title").value("Alice Personal Idea"));
+
+        // Bob still cannot see Alice's idea
+        mockMvc.perform(get("/api/ideas/my").with(user("bob@example.com").roles("USER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void myIdeasAndExploreSucceedEvenWhenStarRatingsTableIsUnavailable() throws Exception {
+        mockMvc.perform(post("/api/ideas")
+                        .with(user("alice@example.com").roles("USER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validIdeaJson("Resilient Idea Title", "Education")))
+                .andExpect(status().isCreated());
+
+        when(ideaRatingRepository.findAggregatesByIdeaIds(any()))
+                .thenThrow(new InvalidDataAccessResourceUsageException("Table 'railway.idea_ratings' doesn't exist"));
+        when(ideaRatingRepository.findAggregateByIdeaId(anyLong()))
+                .thenThrow(new InvalidDataAccessResourceUsageException("Table 'railway.idea_ratings' doesn't exist"));
+
+        mockMvc.perform(get("/api/ideas/my").with(user("alice@example.com").roles("USER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].title").value("Resilient Idea Title"))
+                .andExpect(jsonPath("$[0].starRatingCount").value(0))
+                .andExpect(jsonPath("$[0].averageStarRating").doesNotExist());
+
+        mockMvc.perform(get("/api/ideas"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].title").value("Resilient Idea Title"));
+    }
+
+    @Test
+    void myIdeasRejectsUnauthenticatedAndAdminUsers() throws Exception {
+        mockMvc.perform(get("/api/ideas/my"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/ideas/my").with(user("admin@example.com").roles("ADMIN")))
+                .andExpect(status().isForbidden());
     }
 }

@@ -1344,6 +1344,9 @@
     const loadingEl = document.getElementById('my-auth-loading');
     const authRequiredEl = document.getElementById('my-auth-required');
     const emptyEl = document.getElementById('my-ideas-empty');
+    const errorStateEl = document.getElementById('my-ideas-error');
+    const errorStateTextEl = document.getElementById('my-ideas-error-text');
+    const retryBtn = document.getElementById('my-ideas-retry-btn');
     const gridEl = document.getElementById('my-ideas-grid');
     const pageAlert = document.getElementById('my-ideas-alert');
 
@@ -1731,8 +1734,12 @@
     }
 
     async function loadMyIdeas() {
+      hideAlert(pageAlert);
       loadingEl.hidden = false;
       emptyEl.hidden = true;
+      if (errorStateEl) {
+        errorStateEl.hidden = true;
+      }
       gridEl.hidden = true;
 
       try {
@@ -1742,11 +1749,21 @@
           authRequiredEl.hidden = false;
           return;
         }
+        if (response.status === 403) {
+          loadingEl.hidden = true;
+          if (errorStateEl && errorStateTextEl) {
+            errorStateTextEl.textContent = 'You do not have permission to view personal idea submissions.';
+            errorStateEl.hidden = false;
+          } else {
+            showAlert(pageAlert, 'error', 'You do not have permission to view personal idea submissions.');
+          }
+          return;
+        }
         if (!response.ok) {
           const errData = await response.json().catch(function () {
             return {};
           });
-          throw new Error(errData.message || 'Could not load your ideas.');
+          throw new Error(errData.message || 'Unable to load your submitted ideas right now. Please try again.');
         }
 
         const ideas = await response.json();
@@ -1764,8 +1781,20 @@
         gridEl.hidden = false;
       } catch (err) {
         loadingEl.hidden = true;
-        showAlert(pageAlert, 'error', err.message || 'Unable to load your submitted ideas.');
+        const message = err.message || 'Unable to load your submitted ideas right now. Please try again.';
+        if (errorStateEl && errorStateTextEl) {
+          errorStateTextEl.textContent = message;
+          errorStateEl.hidden = false;
+        } else {
+          showAlert(pageAlert, 'error', message);
+        }
       }
+    }
+
+    if (retryBtn) {
+      retryBtn.addEventListener('click', function () {
+        loadMyIdeas();
+      });
     }
 
     editForm.addEventListener('submit', async function (event) {

@@ -6,6 +6,8 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 public interface IdeaRatingRepository extends JpaRepository<IdeaRating, Long> {
 
@@ -13,6 +15,7 @@ public interface IdeaRatingRepository extends JpaRepository<IdeaRating, Long> {
 
     boolean existsByIdeaIdAndUserId(Long ideaId, Long userId);
 
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     @Query("""
             SELECT r.idea.id AS ideaId,
                    COUNT(r.id) AS ratingCount,
@@ -23,6 +26,7 @@ public interface IdeaRatingRepository extends JpaRepository<IdeaRating, Long> {
             """)
     Optional<IdeaRatingAggregate> findAggregateByIdeaId(@Param("ideaId") Long ideaId);
 
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     @Query("""
             SELECT r.idea.id AS ideaId,
                    COUNT(r.id) AS ratingCount,

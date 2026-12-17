@@ -19,7 +19,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -32,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class IdeaService {
 
+    private static final Logger log = LoggerFactory.getLogger(IdeaService.class);
     private static final int DEFAULT_PAGE_SIZE = 9;
     private static final int MAX_PAGE_SIZE = 50;
     private static final String DELETION_BLOCKED_MESSAGE =
@@ -196,16 +200,7 @@ public class IdeaService {
             }
         }
 
-        Map<Long, IdeaRatingRepository.IdeaRatingAggregate> ratingByIdeaId = new HashMap<>();
-        if (ideaRatingRepository != null) {
-            List<IdeaRatingRepository.IdeaRatingAggregate> ratingAggregates =
-                    ideaRatingRepository.findAggregatesByIdeaIds(ideaIds);
-            if (ratingAggregates != null) {
-                for (IdeaRatingRepository.IdeaRatingAggregate agg : ratingAggregates) {
-                    ratingByIdeaId.put(agg.getIdeaId(), agg);
-                }
-            }
-        }
+        Map<Long, IdeaRatingRepository.IdeaRatingAggregate> ratingByIdeaId = loadRatingAggregatesSafely(ideaIds);
 
         return ideas.stream()
                 .map(idea -> {
@@ -234,15 +229,44 @@ public class IdeaService {
                 : null;
         long evalCount = evalAgg != null ? evalAgg.getEvaluationCount() : 0L;
 
-        IdeaRatingRepository.IdeaRatingAggregate ratingAgg = ideaRatingRepository != null
-                ? ideaRatingRepository.findAggregateByIdeaId(idea.getId()).orElse(null)
-                : null;
+        IdeaRatingRepository.IdeaRatingAggregate ratingAgg = loadSingleRatingAggregateSafely(idea.getId());
         BigDecimal avgStar = (ratingAgg != null && ratingAgg.getRatingCount() > 0)
                 ? IdeaRatingService.roundStarAverage(ratingAgg.getAverageRating())
                 : null;
         long starCount = ratingAgg != null ? ratingAgg.getRatingCount() : 0L;
 
         return IdeaResponse.from(idea, avgEval, evalCount, avgStar, starCount);
+    }
+
+    private Map<Long, IdeaRatingRepository.IdeaRatingAggregate> loadRatingAggregatesSafely(List<Long> ideaIds) {
+        Map<Long, IdeaRatingRepository.IdeaRatingAggregate> ratingByIdeaId = new HashMap<>();
+        if (ideaRatingRepository == null || ideaIds == null || ideaIds.isEmpty()) {
+            return ratingByIdeaId;
+        }
+        try {
+            List<IdeaRatingRepository.IdeaRatingAggregate> ratingAggregates =
+                    ideaRatingRepository.findAggregatesByIdeaIds(ideaIds);
+            if (ratingAggregates != null) {
+                for (IdeaRatingRepository.IdeaRatingAggregate agg : ratingAggregates) {
+                    ratingByIdeaId.put(agg.getIdeaId(), agg);
+                }
+            }
+        } catch (DataAccessException ex) {
+            log.warn("Star rating aggregates unavailable; returning ideas without star rating summary. Ensure V005__create_idea_ratings_table.sql is applied. Cause: {}", ex.getMessage());
+        }
+        return ratingByIdeaId;
+    }
+
+    private IdeaRatingRepository.IdeaRatingAggregate loadSingleRatingAggregateSafely(Long ideaId) {
+        if (ideaRatingRepository == null || ideaId == null) {
+            return null;
+        }
+        try {
+            return ideaRatingRepository.findAggregateByIdeaId(ideaId).orElse(null);
+        } catch (DataAccessException ex) {
+            log.warn("Star rating aggregate unavailable for ideaId={}; returning idea without star rating summary. Ensure V005__create_idea_ratings_table.sql is applied. Cause: {}", ideaId, ex.getMessage());
+            return null;
+        }
     }
 
     private void requireNonAdminUser(User user) {

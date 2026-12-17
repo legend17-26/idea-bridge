@@ -15,8 +15,11 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Locale;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
@@ -28,6 +31,8 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class IdeaRatingService {
+
+    private static final Logger log = LoggerFactory.getLogger(IdeaRatingService.class);
 
     private final IdeaRatingRepository ideaRatingRepository;
     private final IdeaRepository ideaRepository;
@@ -56,8 +61,13 @@ public class IdeaRatingService {
     public IdeaRatingSummaryResponse getRatingSummary(Long ideaId, String authenticatedEmail) {
         Idea idea = findVisibleIdea(ideaId);
 
-        Optional<IdeaRatingRepository.IdeaRatingAggregate> aggregateOpt =
-                ideaRatingRepository.findAggregateByIdeaId(ideaId);
+        Optional<IdeaRatingRepository.IdeaRatingAggregate> aggregateOpt;
+        try {
+            aggregateOpt = ideaRatingRepository.findAggregateByIdeaId(ideaId);
+        } catch (DataAccessException ex) {
+            log.warn("Star rating summary unavailable for ideaId={}; ensure V005__create_idea_ratings_table.sql is applied. Cause: {}", ideaId, ex.getMessage());
+            return new IdeaRatingSummaryResponse(ideaId, null, 0L, null, false, "RATINGS_UNAVAILABLE");
+        }
         long ratingCount = aggregateOpt.map(IdeaRatingRepository.IdeaRatingAggregate::getRatingCount).orElse(0L);
         BigDecimal averageRating = ratingCount > 0
                 ? roundStarAverage(aggregateOpt.get().getAverageRating())

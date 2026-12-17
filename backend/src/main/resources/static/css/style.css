@@ -3716,6 +3716,10 @@ body {
     linear-gradient(180deg, rgba(250, 248, 244, 0.95) 0%, rgba(240, 245, 242, 0.82) 100%);
 }
 
+.admin-section {
+  padding-top: 1.75rem;
+}
+
 .section-muted,
 .evaluation-showcase {
   position: relative;
