@@ -1,6 +1,7 @@
 package com.ideabridge.repository;
 
 import com.ideabridge.entity.AccountStatus;
+import com.ideabridge.entity.Role;
 import com.ideabridge.entity.User;
 import jakarta.persistence.LockModeType;
 import java.util.List;
@@ -17,6 +18,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmailIgnoreCase(String email);
 
     boolean existsByEmailIgnoreCase(String email);
+
+    List<User> findAllByRole(Role role);
 
     @Query("SELECT u.accountStatus FROM User u WHERE LOWER(u.email) = LOWER(:email)")
     Optional<AccountStatus> findAccountStatusByEmailIgnoreCase(@Param("email") String email);

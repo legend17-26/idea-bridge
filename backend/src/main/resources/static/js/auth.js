@@ -159,9 +159,14 @@
         });
 
         if (response.ok) {
-          showAlert('success', data.message || 'Login successful. Redirecting to homepage...');
+          const isAdmin = Boolean(data.user && data.user.role === 'ADMIN');
+          const redirectTarget = isAdmin ? 'admin-dashboard.html' : 'index.html';
+          const fallbackMsg = isAdmin
+            ? 'Login successful. Redirecting to admin dashboard...'
+            : 'Login successful. Redirecting to homepage...';
+          showAlert('success', data.message || fallbackMsg);
           window.setTimeout(function () {
-            window.location.href = 'index.html';
+            window.location.href = redirectTarget;
           }, 500);
           return;
         }

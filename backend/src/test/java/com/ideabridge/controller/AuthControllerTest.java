@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.ideabridge.entity.Role;
 import com.ideabridge.entity.User;
 import com.ideabridge.repository.EvaluationRepository;
 import com.ideabridge.repository.IdeaRepository;
@@ -308,6 +309,92 @@ class AuthControllerTest {
                         .content(paddedShortName))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Full name must be between 2 and 100 characters."));
+    }
+
+    @Test
+    void publicRegistrationIgnoresInjectedAdminRoleAndAlwaysCreatesUser() throws Exception {
+        String escalationAttempt = """
+                {
+                  "fullName": "Attempted Admin",
+                  "email": "escalate@example.com",
+                  "password": "Password123!",
+                  "confirmPassword": "Password123!",
+                  "role": "ADMIN"
+                }
+                """;
+
+        mockMvc.perform(post("/api/auth/register")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(escalationAttempt))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.user.role").value("USER"));
+
+        assertThat(inMemoryUsers.get("escalate@example.com").getRole()).isEqualTo(Role.USER);
+    }
+
+    @Test
+    void dedicatedAdminCanLoginAndAccessAdminDashboardWhileNormalUserIsDenied() throws Exception {
+        User admin = new User(
+                "Dedicated Admin",
+                "owner.admin@example.com",
+                passwordEncoder.encode("AdminPass123!"),
+                Role.ADMIN
+        );
+        admin.setId(99L);
+        inMemoryUsers.put(admin.getEmail(), admin);
+
+        // Admin logs in via standard /api/auth/login with CSRF -> receives role=ADMIN
+        MvcResult adminLogin = mockMvc.perform(post("/api/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"owner.admin@example.com","password":"AdminPass123!"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.role").value("ADMIN"))
+                .andReturn();
+
+        MockHttpSession adminSession = (MockHttpSession) adminLogin.getRequest().getSession(false);
+        assertThat(adminSession).isNotNull();
+
+        // Admin can access admin dashboard HTML and admin API
+        mockMvc.perform(get("/admin-dashboard.html").session(adminSession))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/admin/overview").session(adminSession))
+                .andExpect(status().isOk());
+
+        // Normal user registers, logs in, and is strictly denied admin dashboard & admin API
+        mockMvc.perform(post("/api/auth/register")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "fullName": "Regular Member",
+                                  "email": "member@example.com",
+                                  "password": "MemberPass123!",
+                                  "confirmPassword": "MemberPass123!"
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        MvcResult userLogin = mockMvc.perform(post("/api/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"member@example.com","password":"MemberPass123!"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.role").value("USER"))
+                .andReturn();
+
+        MockHttpSession userSession = (MockHttpSession) userLogin.getRequest().getSession(false);
+        assertThat(userSession).isNotNull();
+
+        mockMvc.perform(get("/admin-dashboard.html").session(userSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/overview").session(userSession))
+                .andExpect(status().isForbidden());
     }
 
     @Test
